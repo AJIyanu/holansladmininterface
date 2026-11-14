@@ -39,9 +39,11 @@ first, followed by Item Requests and Item Trackers. Their routes are
 `/dashboard/procurement/requesttracks/requests` and
 `/dashboard/procurement/requesttracks/items` (including `items/{id}` details).
 Legacy page URLs redirect to these routes while retaining query parameters; the
-Procurement and Request and Tracker roots open Analytics. The remaining Sourcing & Quotations, Purchase Orders, Purchasing,
-Delivery & Rejections, Finance Requests and Documents roadmap groups remain
-visible with under-development destinations until redesigned in order. Item
+Procurement and Request and Tracker roots open Analytics. Sourcing & Quotations is
+active. The former Purchase Orders, Purchasing and Delivery & Rejections groups
+are consolidated into **Purchasing**, with active Purchase Orders, Purchases,
+Waybills and Item Verdicts destinations. Finance Requests and Documents remain
+visible with under-development destinations. Item
 Requests supports permission-gated CRM-client registration of multiple independent
 items, review-before-save, private sample images, server filtering and paginated
 detailed cards. Item Trackers exposes one activity journey per item with attributed

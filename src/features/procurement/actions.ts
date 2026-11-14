@@ -220,3 +220,358 @@ export async function changeTrackerStatus(input: unknown): Promise<Result> {
     return errorResult(error);
   }
 }
+
+export async function createSupplierQuote(formData: FormData): Promise<Result> {
+  const user = await getCurrentUser();
+  if (!user || !hasPermission(user, "procurement.supplierquote.create"))
+    return { success: false, message: "You cannot add supplier quotations." };
+  try {
+    await serverFetch("/procurement/supplier-quotes/", {
+      method: "POST",
+      body: formData,
+    });
+    revalidatePath("/dashboard/procurement/supplier-quotations");
+    return {
+      success: true,
+      message: "Supplier quotation recorded on every selected item.",
+    };
+  } catch (error) {
+    return errorResult(error);
+  }
+}
+
+export async function createClientQuotation(input: unknown): Promise<Result> {
+  const schema = z.object({
+    client: z.string().uuid(),
+    quotation_date: z.string().date(),
+    expires_on: z.string().date(),
+    currency: z.enum(["NGN", "USD", "GBP"]),
+    tax_enabled: z.boolean(),
+    tax_rate: z.coerce.number().min(0).max(100),
+    discount_type: z.enum(["NONE", "PERCENT", "AMOUNT"]),
+    discount_value: z.coerce.number().min(0).default(0),
+    notes: z.string(),
+    terms: z.string(),
+    recipient_email: z.string().email().or(z.literal("")),
+    items: z
+      .array(
+        z.object({
+          item: z.string().uuid(),
+          description: z.string().min(1),
+          quantity: z.coerce.number().positive(),
+          unit_price: z.coerce.number().min(0),
+        }),
+      )
+      .min(1),
+  });
+  const parsed = schema.safeParse(input);
+  if (!parsed.success)
+    return {
+      success: false,
+      message: parsed.error.issues[0]?.message ?? "Review the quotation.",
+    };
+  const user = await getCurrentUser();
+  if (!user || !hasPermission(user, "procurement.clientquotation.create"))
+    return { success: false, message: "You cannot create client quotations." };
+  try {
+    await serverFetch("/procurement/client-quotations/", {
+      method: "POST",
+      body: JSON.stringify(parsed.data),
+    });
+    revalidatePath("/dashboard/procurement/quotations");
+    revalidatePath("/dashboard/procurement/requesttracks/items");
+    return {
+      success: true,
+      message: "Client quotation created and linked to every selected item.",
+    };
+  } catch (error) {
+    return errorResult(error);
+  }
+}
+
+export async function issueClientQuotation(id: string): Promise<Result> {
+  const user = await getCurrentUser();
+  if (
+    !/^HOL-QTN-\d{6}-\d+$/.test(id) ||
+    !user ||
+    !hasPermission(user, "procurement.clientquotation.issue")
+  )
+    return { success: false, message: "You cannot issue this quotation." };
+  try {
+    await serverFetch(`/procurement/client-quotations/${id}/issue/`, {
+      method: "POST",
+      body: "{}",
+    });
+    revalidatePath("/dashboard/procurement/quotations");
+    revalidatePath(`/dashboard/procurement/quotations/${id}`);
+    return { success: true, message: "Quotation issued." };
+  } catch (error) {
+    return errorResult(error);
+  }
+}
+
+export async function emailClientQuotation(input: unknown): Promise<Result> {
+  const parsed = z
+    .object({
+      id: z.string().regex(/^HOL-QTN-\d{6}-\d+$/),
+      destination: z.string().email(),
+      subject: z.string().max(250),
+      message: z.string().max(10000),
+      request_key: z.string().uuid(),
+    })
+    .safeParse(input);
+  if (!parsed.success)
+    return { success: false, message: "Review the email details." };
+  const user = await getCurrentUser();
+  if (!user || !hasPermission(user, "procurement.clientquotation.communicate"))
+    return { success: false, message: "You cannot email quotations." };
+  const { id, ...body } = parsed.data;
+  try {
+    await serverFetch(`/procurement/client-quotations/${id}/email/`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    });
+    revalidatePath(`/dashboard/procurement/quotations/${id}`);
+    revalidatePath("/dashboard/procurement/quotations");
+    return {
+      success: true,
+      message: "Quotation accepted by the email provider.",
+    };
+  } catch (error) {
+    return errorResult(error);
+  }
+}
+
+export async function editClientQuotation(input: unknown): Promise<Result> {
+  const parsed = z
+    .object({
+      reference: z.string().regex(/^HOL-QTN-\d{6}-\d+$/),
+      values: z.object({
+        client: z.string().uuid(),
+        quotation_date: z.string().date(),
+        expires_on: z.string().date(),
+        currency: z.enum(["NGN", "USD", "GBP"]),
+        tax_enabled: z.boolean(),
+        tax_rate: z.coerce.number().min(0).max(100),
+        discount_type: z.enum(["NONE", "PERCENT", "AMOUNT"]),
+        discount_value: z.coerce.number().min(0),
+        notes: z.string(),
+        terms: z.string(),
+        recipient_email: z.string().email().or(z.literal("")),
+        items: z
+          .array(
+            z.object({
+              item: z.string().uuid(),
+              description: z.string().min(1),
+              quantity: z.coerce.number().positive(),
+              unit_price: z.coerce.number().min(0),
+            }),
+          )
+          .min(1),
+      }),
+    })
+    .safeParse(input);
+  if (!parsed.success)
+    return { success: false, message: "Review the revised quotation details." };
+  const user = await getCurrentUser();
+  if (!user || !hasPermission(user, "procurement.clientquotation.edit"))
+    return { success: false, message: "You cannot edit this quotation." };
+  try {
+    await serverFetch(
+      `/procurement/client-quotations/${parsed.data.reference}/`,
+      { method: "PATCH", body: JSON.stringify(parsed.data.values) },
+    );
+    revalidatePath(
+      `/dashboard/procurement/quotations/${parsed.data.reference}`,
+    );
+    revalidatePath("/dashboard/procurement/quotations");
+    return {
+      success: true,
+      message: "Quotation updated and recorded on its item trackers.",
+    };
+  } catch (error) {
+    return errorResult(error);
+  }
+}
+
+export async function removeClientQuotationDocument(
+  reference: string,
+): Promise<Result> {
+  const user = await getCurrentUser();
+  if (
+    !/^HOL-QTN-\d{6}-\d+$/.test(reference) ||
+    !user ||
+    !hasPermission(user, "procurement.clientquotation.remove")
+  )
+    return { success: false, message: "You cannot remove this quotation PDF." };
+  try {
+    await serverFetch(
+      `/procurement/client-quotations/${reference}/remove-document/`,
+      { method: "POST", body: "{}" },
+    );
+    revalidatePath(`/dashboard/procurement/quotations/${reference}`);
+    revalidatePath("/dashboard/procurement/quotations");
+    return {
+      success: true,
+      message:
+        "Quotation PDF removed; its snapshot and tracker history were preserved.",
+    };
+  } catch (error) {
+    return errorResult(error);
+  }
+}
+
+const purchasingResources = {
+  purchaseOrder: {
+    endpoint: "purchase-orders",
+    permission: "purchaseorder",
+    label: "Purchase order",
+  },
+  purchase: {
+    endpoint: "purchases",
+    permission: "purchase",
+    label: "Purchase",
+  },
+  waybill: { endpoint: "waybills", permission: "waybill", label: "Waybill" },
+  verdict: {
+    endpoint: "item-verdicts",
+    permission: "itemverdict",
+    label: "Item verdict",
+  },
+} as const;
+
+export async function createPurchasingRecord(
+  kind: keyof typeof purchasingResources,
+  input: unknown,
+): Promise<Result> {
+  const resource = purchasingResources[kind];
+  const user = await getCurrentUser();
+  if (
+    !user ||
+    !hasPermission(user, `procurement.${resource.permission}.create`)
+  )
+    return {
+      success: false,
+      message: `You cannot create this ${resource.label.toLowerCase()}.`,
+    };
+  try {
+    await serverFetch(`/procurement/${resource.endpoint}/`, {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
+    revalidatePath(`/dashboard/procurement/purchasing/${resource.endpoint}`);
+    revalidatePath("/dashboard/procurement/requesttracks/items");
+    return {
+      success: true,
+      message: `${resource.label} recorded and added to the affected item trackers.`,
+    };
+  } catch (error) {
+    return errorResult(error);
+  }
+}
+
+export async function createPurchaseOrder(formData: FormData): Promise<Result> {
+  const attachment = formData.get("attachment");
+  if (attachment instanceof File && attachment.size > 5 * 1024 * 1024)
+    return {
+      success: false,
+      message: "The PO document must be 5 MB or smaller.",
+    };
+  const user = await getCurrentUser();
+  if (!user || !hasPermission(user, "procurement.purchaseorder.create"))
+    return { success: false, message: "You cannot create purchase orders." };
+  try {
+    await serverFetch("/procurement/purchase-orders/", {
+      method: "POST",
+      body: formData,
+    });
+    revalidatePath("/dashboard/procurement/purchasing/purchase-orders");
+    revalidatePath("/dashboard/procurement/requesttracks/items");
+    return {
+      success: true,
+      message: "Purchase order recorded with its document.",
+    };
+  } catch (error) {
+    return errorResult(error);
+  }
+}
+
+export async function changePurchaseOrderStatus(
+  input: unknown,
+): Promise<Result> {
+  const parsed = z
+    .object({
+      id: z.string().uuid(),
+      status: z.enum([
+        "QUEUED",
+        "ACTIVE",
+        "FULFILLED",
+        "ATTENTION_REQUIRED",
+        "SUSPENDED",
+      ]),
+      reason: z.string().trim(),
+    })
+    .safeParse(input);
+  if (!parsed.success)
+    return { success: false, message: "Choose a purchase-order status." };
+  const user = await getCurrentUser();
+  if (!user || !hasPermission(user, "procurement.purchaseorderstatus.edit"))
+    return {
+      success: false,
+      message: "You cannot change purchase-order status.",
+    };
+  try {
+    await serverFetch(
+      `/procurement/purchase-orders/${parsed.data.id}/status/`,
+      {
+        method: "POST",
+        body: JSON.stringify({
+          status: parsed.data.status,
+          reason: parsed.data.reason,
+        }),
+      },
+    );
+    revalidatePath("/dashboard/procurement/purchasing/purchase-orders");
+    return { success: true, message: "Purchase-order status updated." };
+  } catch (error) {
+    return errorResult(error);
+  }
+}
+
+export async function changePurchaseItemStatus(
+  input: unknown,
+): Promise<Result> {
+  const parsed = z
+    .object({
+      purchase: z.string().uuid(),
+      line: z.string().uuid(),
+      status: z.enum(["PAID", "TRANSIT", "RECEIVED", "RETURNED", "REFUNDED"]),
+      reason: z.string().trim(),
+    })
+    .safeParse(input);
+  if (!parsed.success)
+    return { success: false, message: "Choose a purchase status." };
+  const user = await getCurrentUser();
+  if (!user || !hasPermission(user, "procurement.purchaseitemstatus.edit"))
+    return {
+      success: false,
+      message: "You cannot update purchased-item status.",
+    };
+  try {
+    await serverFetch(
+      `/procurement/purchases/${parsed.data.purchase}/items/${parsed.data.line}/status/`,
+      {
+        method: "POST",
+        body: JSON.stringify({
+          status: parsed.data.status,
+          reason: parsed.data.reason,
+        }),
+      },
+    );
+    revalidatePath("/dashboard/procurement/purchasing/purchases");
+    revalidatePath("/dashboard/procurement/requesttracks/items");
+    return { success: true, message: "Purchased-item status updated." };
+  } catch (error) {
+    return errorResult(error);
+  }
+}

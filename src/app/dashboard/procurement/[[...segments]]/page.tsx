@@ -8,11 +8,23 @@ import { RequestCards } from "@/features/procurement/RequestCards";
 import { RequestForm } from "@/features/procurement/RequestForm";
 import { TrackerCards } from "@/features/procurement/TrackerCards";
 import { TrackerDetail } from "@/features/procurement/TrackerDetail";
+import { PurchasingWorkspace } from "@/features/procurement/PurchasingWorkspace";
+import {
+  ClientQuotationDetail,
+  ClientQuotationsWorkspace,
+  SupplierQuotesWorkspace,
+} from "@/features/procurement/QuotationWorkspace";
 import type {
+  ClientQuotation,
   ItemRequest,
   Option,
   Page,
   RequestedItem,
+  SupplierQuote,
+  PurchaseOrder,
+  Purchase,
+  Waybill,
+  ItemVerdict,
   TrackerDetail as TrackerDetailType,
 } from "@/features/procurement/types";
 import { getCurrentUser } from "@/lib/auth-server";
@@ -53,6 +65,87 @@ export default async function ProcurementPage({ params, searchParams }: Props) {
   }
   const isRequestTracks = routeSegments[0] === "requesttracks";
   const segments = isRequestTracks ? routeSegments.slice(1) : routeSegments;
+  if (
+    !isRequestTracks &&
+    segments[0] === "purchasing" &&
+    segments.length === 2
+  ) {
+    const resource = segments[1];
+    const permission: Record<string, string> = {
+      "purchase-orders": "procurement.purchaseorder.view",
+      purchases: "procurement.purchase.view",
+      waybills: "procurement.waybill.view",
+      "item-verdicts": "procurement.itemverdict.view",
+    };
+    if (!permission[resource]) notFound();
+    if (!hasPermission(user, permission[resource]))
+      redirect("/dashboard/unauthorized");
+    const commonQuery = queryString(search, ["search", "ordering", "page"]);
+    const [records, clients, parties, items, waybills, purchaseOrders] =
+      await Promise.all([
+        resource === "purchase-orders"
+          ? safeFetch<Page<PurchaseOrder>>(
+              `/procurement/purchase-orders/?${commonQuery}`,
+            )
+          : resource === "purchases"
+            ? safeFetch<Page<Purchase>>(
+                `/procurement/purchases/?${commonQuery}`,
+              )
+            : resource === "waybills"
+              ? safeFetch<Page<Waybill>>(
+                  `/procurement/waybills/?${commonQuery}`,
+                )
+              : safeFetch<Page<ItemVerdict>>(
+                  `/procurement/item-verdicts/?${commonQuery}`,
+                ),
+        resource === "purchase-orders" || resource === "waybills"
+          ? safeFetch<Option[]>("/procurement/item-requests/client-options/")
+          : Promise.resolve([] as Option[]),
+        resource === "purchases" || resource === "item-verdicts"
+          ? safeFetch<Option[]>("/procurement/purchases/party-options/")
+          : Promise.resolve([] as Option[]),
+        quotationItems(),
+        resource === "item-verdicts"
+          ? safeFetch<Page<Waybill>>(
+              "/procurement/waybills/?ordering=-waybill_date",
+            )
+          : Promise.resolve({ results: [] } as unknown as Page<Waybill>),
+        resource === "purchases" || resource === "waybills"
+          ? safeFetch<Page<PurchaseOrder>>(
+              "/procurement/purchase-orders/?ordering=-received_at",
+            )
+          : Promise.resolve({ results: [] } as unknown as Page<PurchaseOrder>),
+      ]);
+    return (
+      <PurchasingWorkspace
+        mode={
+          resource as
+            "purchase-orders" | "purchases" | "waybills" | "item-verdicts"
+        }
+        records={records.results}
+        clients={clients}
+        parties={parties}
+        items={items}
+        waybills={waybills.results}
+        purchaseOrders={purchaseOrders.results.filter(
+          (order) => order.status !== "FULFILLED",
+        )}
+        currentUserId={user.id}
+        canChangePoStatus={hasPermission(
+          user,
+          "procurement.purchaseorderstatus.edit",
+        )}
+        canChangePurchaseItemStatus={hasPermission(
+          user,
+          "procurement.purchaseitemstatus.edit",
+        )}
+        canCreate={hasPermission(
+          user,
+          `procurement.${resource === "purchase-orders" ? "purchaseorder" : resource === "item-verdicts" ? "itemverdict" : resource.slice(0, -1)}.create`,
+        )}
+      />
+    );
+  }
   if (isRequestTracks && segments[0] === "requests" && segments.length === 1) {
     if (!hasPermission(user, "procurement.itemrequest.view"))
       redirect("/dashboard/unauthorized");
@@ -158,6 +251,104 @@ export default async function ProcurementPage({ params, searchParams }: Props) {
       redirect("/dashboard/unauthorized");
     return <AnalyticsDashboard />;
   }
+  if (
+    !isRequestTracks &&
+    segments[0] === "supplier-quotations" &&
+    segments.length === 1
+  ) {
+    if (!hasPermission(user, "procurement.supplierquote.view"))
+      redirect("/dashboard/unauthorized");
+    const [quotes, suppliers, openItems] = await Promise.all([
+      safeFetch<Page<SupplierQuote>>(
+        `/procurement/supplier-quotes/?${queryString(search, ["search", "ordering", "page"])}`,
+      ),
+      safeFetch<Option[]>("/procurement/supplier-quotes/supplier-options/"),
+      quotationItems(),
+    ]);
+    return (
+      <SupplierQuotesWorkspace
+        quotes={quotes.results}
+        suppliers={suppliers}
+        items={openItems}
+        canCreate={hasPermission(user, "procurement.supplierquote.create")}
+      />
+    );
+  }
+  if (
+    !isRequestTracks &&
+    segments[0] === "supplier-quotations" &&
+    segments.length === 2
+  ) {
+    if (!hasPermission(user, "procurement.supplierquote.view"))
+      redirect("/dashboard/unauthorized");
+    const quote = await safeFetch<SupplierQuote>(
+      `/procurement/supplier-quotes/${segments[1]}/`,
+    );
+    return (
+      <SupplierQuotesWorkspace
+        quotes={[quote]}
+        suppliers={[]}
+        items={[]}
+        canCreate={false}
+      />
+    );
+  }
+  if (
+    !isRequestTracks &&
+    segments[0] === "quotations" &&
+    segments.length === 1
+  ) {
+    if (!hasPermission(user, "procurement.clientquotation.view"))
+      redirect("/dashboard/unauthorized");
+    const [quotations, clients, openItems] = await Promise.all([
+      safeFetch<Page<ClientQuotation>>(
+        `/procurement/client-quotations/?${queryString(search, ["search", "ordering", "page"])}`,
+      ),
+      safeFetch<Option[]>("/procurement/item-requests/client-options/"),
+      quotationItems(),
+    ]);
+    return (
+      <ClientQuotationsWorkspace
+        quotations={quotations.results}
+        clients={clients}
+        items={openItems}
+        canCreate={hasPermission(user, "procurement.clientquotation.create")}
+      />
+    );
+  }
+  if (
+    !isRequestTracks &&
+    segments[0] === "quotations" &&
+    segments.length === 2
+  ) {
+    if (!hasPermission(user, "procurement.clientquotation.view"))
+      redirect("/dashboard/unauthorized");
+    const [quotation, clients, openItems] = await Promise.all([
+      safeFetch<ClientQuotation>(
+        `/procurement/client-quotations/${segments[1]}/`,
+      ),
+      safeFetch<Option[]>("/procurement/item-requests/client-options/"),
+      quotationItems(),
+    ]);
+    return (
+      <ClientQuotationDetail
+        quotation={quotation}
+        clients={clients}
+        items={openItems}
+        canIssue={hasPermission(user, "procurement.clientquotation.issue")}
+        canCommunicate={hasPermission(
+          user,
+          "procurement.clientquotation.communicate",
+        )}
+        canEdit={
+          hasPermission(user, "procurement.clientquotation.edit") &&
+          (quotation.status !== "ISSUED" ||
+            hasPermission(user, "procurement.clientquotation.revise"))
+        }
+        canRemove={hasPermission(user, "procurement.clientquotation.remove")}
+      />
+    );
+  }
   const futureTitle = isRequestTracks
     ? undefined
     : futureProcurementTitle(segments, search);
@@ -167,6 +358,24 @@ export default async function ProcurementPage({ params, searchParams }: Props) {
     return <UnderDevelopment title={futureTitle} />;
   }
   notFound();
+}
+
+async function quotationItems(): Promise<RequestedItem[]> {
+  const groups = await Promise.all(
+    ["OPEN", "SUSPENDED"].map(async (status) => {
+      const items: RequestedItem[] = [];
+      let page = 1;
+      while (true) {
+        const result = await safeFetch<Page<RequestedItem>>(
+          `/procurement/items/?status=${status}&ordering=name&page=${page}`,
+        );
+        items.push(...result.results);
+        if (!result.next) return items;
+        page += 1;
+      }
+    }),
+  );
+  return groups.flat();
 }
 
 async function safeFetch<T>(path: string): Promise<T> {
@@ -208,13 +417,12 @@ function stringValues(search: Search) {
 
 function futureProcurementTitle(segments: string[], search: Search) {
   const [resource, action] = segments;
-  if (resource === "quotations" && action === "new") return "Prepare Quotation";
   if (resource === "purchase-orders" && action === "new")
     return "Record Purchase Order";
   if (resource === "finance-requests")
     return search.kind === "ADVANCE" ? "Advance Requests" : "Invoice Requests";
   const titles: Record<string, string> = {
-    "supplier-quotations": "Supplier Offers",
+    "supplier-quotations": "Supplier Quotes & Prices",
     quotations: "Client Quotations",
     "purchase-orders": "Client Purchase Orders",
     "supplier-purchases": "Supplier Purchases",

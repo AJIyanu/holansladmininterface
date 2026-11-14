@@ -199,7 +199,7 @@ export const dashboardNavigation: NavigationSection[] = [
         icon: Receipt,
         children: [
           {
-            title: "Supplier Offers",
+            title: "Supplier Quotes & Prices",
             href: "/dashboard/procurement/supplier-quotations",
             icon: Receipt,
             permission: "procurement.supplierquotation.view",
@@ -210,30 +210,6 @@ export const dashboardNavigation: NavigationSection[] = [
             icon: Receipt,
             permission: "procurement.clientquotation.view",
           },
-          {
-            title: "Prepare Quotation",
-            href: "/dashboard/procurement/quotations/new",
-            icon: Receipt,
-            permission: "procurement.clientquotation.create",
-          },
-        ],
-      },
-      {
-        title: "Purchase Orders",
-        icon: ShoppingCart,
-        children: [
-          {
-            title: "Client Purchase Orders",
-            href: "/dashboard/procurement/purchase-orders",
-            icon: ShoppingCart,
-            permission: "procurement.clientpurchaseorder.view",
-          },
-          {
-            title: "Record Purchase Order",
-            href: "/dashboard/procurement/purchase-orders/new",
-            icon: ShoppingCart,
-            permission: "procurement.clientpurchaseorder.create",
-          },
         ],
       },
       {
@@ -241,34 +217,28 @@ export const dashboardNavigation: NavigationSection[] = [
         icon: PackageCheck,
         children: [
           {
-            title: "Supplier Purchases",
-            href: "/dashboard/procurement/supplier-purchases",
+            title: "Purchase Orders",
+            href: "/dashboard/procurement/purchasing/purchase-orders",
+            icon: ShoppingCart,
+            permission: "procurement.purchaseorder.view",
+          },
+          {
+            title: "Purchases",
+            href: "/dashboard/procurement/purchasing/purchases",
             icon: PackageCheck,
-            permission: "procurement.supplierpurchase.view",
+            permission: "procurement.purchase.view",
           },
           {
-            title: "Goods Received",
-            href: "/dashboard/procurement/goods-receipts",
+            title: "Waybills",
+            href: "/dashboard/procurement/purchasing/waybills",
+            icon: Send,
+            permission: "procurement.waybill.view",
+          },
+          {
+            title: "Item Verdicts",
+            href: "/dashboard/procurement/purchasing/item-verdicts",
             icon: PackageCheck,
-            permission: "procurement.goodsreceipt.view",
-          },
-        ],
-      },
-      {
-        title: "Delivery & Rejections",
-        icon: Send,
-        children: [
-          {
-            title: "Deliveries & Waybills",
-            href: "/dashboard/procurement/deliveries",
-            icon: Send,
-            permission: "procurement.delivery.view",
-          },
-          {
-            title: "Rejected Items & Replacements",
-            href: "/dashboard/procurement/outcome-lines",
-            icon: Send,
-            permission: "procurement.deliveryoutcomeline.view",
+            permission: "procurement.itemverdict.view",
           },
         ],
       },

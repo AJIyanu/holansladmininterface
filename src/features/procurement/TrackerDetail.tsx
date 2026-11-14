@@ -3,6 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { format } from "date-fns";
 import Image from "next/image";
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -129,6 +130,24 @@ export function TrackerDetail({
                     <UserRound className="size-4" /> Worked on by{" "}
                     {activity.created_by_name}
                   </p>
+                  {typeof activity.metadata?.quotation_id === "string" && (
+                    <Button asChild variant="link" className="mt-2 h-auto p-0">
+                      <Link
+                        href={`/dashboard/procurement/quotations/${activity.metadata.reference}`}
+                      >
+                        Open quotation
+                      </Link>
+                    </Button>
+                  )}
+                  {typeof activity.metadata?.quote_id === "string" && (
+                    <Button asChild variant="link" className="mt-2 h-auto p-0">
+                      <Link
+                        href={`/dashboard/procurement/supplier-quotations/${activity.metadata.quote_id}`}
+                      >
+                        Open supplier price
+                      </Link>
+                    </Button>
+                  )}
                 </div>
               </article>
             ))}

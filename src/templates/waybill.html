@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Waybill - Holan Integrated Services Limited</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style type="text/tailwindcss">
+      @theme {
+        --color-primary: #1a3a6e;
+      }
+    </style>
+  </head>
+  <body class="bg-gray-100 font-sans text-[14px] text-gray-800 p-8">
+    <div class="max-w-[800px] mx-auto bg-white shadow-md px-11 py-10">
+      <!-- Header: Logo + Company Info (right aligned) -->
+      <div class="flex justify-end mb-5">
+        <div class="text-right">
+          <!-- Logo Placeholder -->
+          <div
+            class="ml-auto mb-2.5 w-[200px] h-[75px] border-2 border-dashed border-gray-300 bg-gray-50 flex items-center justify-center text-gray-400 text-sm"
+          >
+            [LOGO PLACEHOLDER]
+          </div>
+
+          <!-- Company Contact Info -->
+          <div class="text-[12.5px] leading-relaxed text-gray-700">
+            <div>Website: www.holansl.com</div>
+            <div>Email: operations@holansl.com</div>
+            <div>WhatsApp: 2348073033767, 2349037256699</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Title -->
+      <h1
+        class="text-right text-[26px] font-bold tracking-wide text-gray-900 mb-8"
+      >
+        WayBill
+      </h1>
+
+      <!-- Meta Info -->
+      <div class="mb-6 leading-relaxed">
+        <div class="mb-1">
+          <span class="inline-block min-w-[100px] font-semibold">Date</span>
+          <span>23RD JUNE 2026</span>
+        </div>
+        <div>
+          <span class="inline-block min-w-[100px] font-semibold"
+            >Waybill No:</span
+          >
+          <span>HOL-WYB-20260623-041</span>
+        </div>
+      </div>
+
+      <!-- Items Table -->
+      <table class="w-full border-collapse mb-10">
+        <thead>
+          <tr class="bg-primary text-white">
+            <th
+              class="py-2.5 px-3 text-left font-semibold text-[13px] tracking-wide w-14"
+            >
+              S/N
+            </th>
+            <th
+              class="py-2.5 px-3 text-left font-semibold text-[13px] tracking-wide"
+            >
+              DESCRIPTION
+            </th>
+            <th
+              class="py-2.5 px-3 text-center font-semibold text-[13px] tracking-wide w-20"
+            >
+              QTY
+            </th>
+            <th
+              class="py-2.5 px-3 text-center font-semibold text-[13px] tracking-wide w-24"
+            >
+              UOM
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="border border-gray-300">
+            <td
+              class="py-3 px-3 text-center align-middle border-r border-gray-300"
+            >
+              1
+            </td>
+            <td class="py-3 px-3 align-middle border-r border-gray-300">
+              3/4" water hose FASCO
+            </td>
+            <td
+              class="py-3 px-3 text-center align-middle border-r border-gray-300"
+            >
+              10
+            </td>
+            <td class="py-3 px-3 text-center align-middle">ROLL</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- Delivery Details -->
+      <div class="space-y-5 text-[14px]">
+        <div>
+          <span class="font-semibold">Delivery Personnel:</span> OLUWASEUN
+        </div>
+
+        <div><span class="font-semibold">Delivered to:</span> HI TECH</div>
+
+        <div>
+          <span class="font-semibold">Address:</span>
+          <div class="mt-1 border-b border-gray-500 w-full max-w-md h-5"></div>
+        </div>
+
+        <div class="pt-4">
+          <span class="font-semibold">Receiver's Sign:</span>
+          <div class="mt-1 border-b border-gray-500 w-64 h-5"></div>
+        </div>
+
+        <div>
+          <span class="font-semibold">Date:</span>
+          <div class="mt-1 border-b border-gray-500 w-64 h-5"></div>
+        </div>
+
+        <div>
+          <span class="font-semibold">Name (of Signatory):</span>
+          <div class="mt-1 border-b border-gray-500 w-80 h-5"></div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>
