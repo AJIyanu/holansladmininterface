@@ -105,9 +105,12 @@ export function TrackerDetail({
       <section className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
         <div className="space-y-4">
           <h2 className="font-heading text-xl font-semibold">Item journey</h2>
-          <div className="relative space-y-4 before:absolute before:bottom-6 before:left-[1.15rem] before:top-6 before:w-px before:bg-border">
+          <div className="space-y-4">
             {item.activities.map((activity) => (
-              <article key={activity.id} className="relative flex gap-4">
+              <article
+                key={activity.id}
+                className="relative flex gap-4 before:absolute before:-bottom-8 before:left-[1.1rem] before:top-8 before:w-px before:bg-border last:before:hidden"
+              >
                 <span
                   className={`z-10 mt-4 size-9 shrink-0 rounded-full border-4 border-background ${activity.category === "COMMENT" ? "bg-info" : activity.status_result ? "bg-success" : "bg-primary"}`}
                 />
@@ -689,9 +692,11 @@ function EditDeadline({
           {date ? format(date, "PPP") : "Choose date"}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-auto p-0 backdrop-blur-md">
+      <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0 backdrop-blur-md">
         <Calendar
           mode="single"
+          className="w-full"
+          disabled={{ before: new Date(new Date().setHours(0, 0, 0, 0)) }}
           selected={date}
           onSelect={(selected) =>
             onChange(selected ? format(selected, "yyyy-MM-dd") : "")

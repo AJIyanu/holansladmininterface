@@ -536,9 +536,14 @@ function Deadline({
           {date ? format(date, "PPP") : "Choose date"}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-auto p-0 backdrop-blur-md" align="start">
+      <PopoverContent
+        className="w-[var(--radix-popover-trigger-width)] p-0 backdrop-blur-md"
+        align="start"
+      >
         <Calendar
           mode="single"
+          className="w-full"
+          disabled={{ before: new Date(new Date().setHours(0, 0, 0, 0)) }}
           selected={date}
           onSelect={(selected) =>
             onChange(selected ? format(selected, "yyyy-MM-dd") : "")

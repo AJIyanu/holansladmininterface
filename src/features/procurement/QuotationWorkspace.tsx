@@ -211,7 +211,13 @@ function SupplierQuoteForm({
     });
   }
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog
+      open={open}
+      onOpenChange={(value) => {
+        setOpen(value);
+        if (!value) setReview(false);
+      }}
+    >
       <DialogTrigger asChild>
         <Button variant={quotation ? "outline" : "default"}>
           {quotation ? <Pencil /> : <Plus />}{" "}
@@ -226,275 +232,277 @@ function SupplierQuoteForm({
             setReview(true);
           }}
         >
-          <DialogHeader>
-            <DialogTitle>
-              {quotation
-                ? "Edit supplier price or quotation"
-                : "Add supplier price or quotation"}
-            </DialogTitle>
-            <DialogDescription>
-              Attach one supplier response to one or more tracked items.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="grid gap-5 py-5 md:grid-cols-2">
-            <Field label="Supplier">
-              <Select value={supplier} onValueChange={setSupplier}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select supplier" />
-                </SelectTrigger>
-                <SelectContent className="backdrop-blur-md">
-                  {suppliers.map((option) => (
-                    <SelectItem key={option.id} value={option.id}>
-                      {option.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Link
-                className="mt-2 block text-xs font-medium text-primary hover:underline"
-                href="/dashboard/crm/suppliers"
-              >
-                Create a new supplier in CRM
-              </Link>
-            </Field>
-            <Field label="Received through">
-              <Select value={channel} onValueChange={setChannel}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className="backdrop-blur-md">
-                  {[
-                    "EMAIL",
-                    "WHATSAPP",
-                    "CALL",
-                    "PHYSICAL",
-                    "PORTAL",
-                    "CUSTOM",
-                  ].map((x) => (
-                    <SelectItem key={x} value={x}>
-                      {x.replaceAll("_", " ")}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-            {channel === "CUSTOM" && (
-              <Field label="Describe where it was received">
+          <div hidden={review}>
+            {!review && (
+              <DialogHeader>
+                <DialogTitle>
+                  {quotation
+                    ? "Edit supplier price or quotation"
+                    : "Add supplier price or quotation"}
+                </DialogTitle>
+                <DialogDescription>
+                  Attach one supplier response to one or more tracked items.
+                </DialogDescription>
+              </DialogHeader>
+            )}
+            <div className="grid gap-5 py-5 md:grid-cols-2">
+              <Field label="Supplier">
+                <Select value={supplier} onValueChange={setSupplier}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select supplier" />
+                  </SelectTrigger>
+                  <SelectContent className="backdrop-blur-md">
+                    {suppliers.map((option) => (
+                      <SelectItem key={option.id} value={option.id}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Link
+                  className="mt-2 block text-xs font-medium text-primary hover:underline"
+                  href="/dashboard/crm/suppliers"
+                >
+                  Create a new supplier in CRM
+                </Link>
+              </Field>
+              <Field label="Received through">
+                <Select value={channel} onValueChange={setChannel}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="backdrop-blur-md">
+                    {[
+                      "EMAIL",
+                      "WHATSAPP",
+                      "CALL",
+                      "PHYSICAL",
+                      "PORTAL",
+                      "CUSTOM",
+                    ].map((x) => (
+                      <SelectItem key={x} value={x}>
+                        {x.replaceAll("_", " ")}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+              {channel === "CUSTOM" && (
+                <Field label="Describe where it was received">
+                  <Input
+                    name="received_via_custom"
+                    required
+                    defaultValue={quotation?.received_via_custom}
+                  />
+                </Field>
+              )}
+              <Field label="Supplier reference">
                 <Input
-                  name="received_via_custom"
-                  required
-                  defaultValue={quotation?.received_via_custom}
+                  name="supplier_reference"
+                  defaultValue={quotation?.supplier_reference}
                 />
               </Field>
-            )}
-            <Field label="Supplier reference">
-              <Input
-                name="supplier_reference"
-                defaultValue={quotation?.supplier_reference}
-              />
-            </Field>
-            <Field label="Quotation date">
-              <QuotationDateField
-                name="quotation_date"
-                today
-                initial={quotation?.quotation_date}
-              />
-            </Field>
-            <Field label="Expiry date">
-              <QuotationDateField
-                name="expires_on"
-                initial={quotation?.expires_on ?? undefined}
-              />
-            </Field>
-            <Field label="Quotation image or PDF">
-              <Input
-                name="attachment"
-                type="file"
-                accept="application/pdf,image/jpeg,image/png,image/webp"
-              />
-            </Field>
-          </div>
-          <div className="space-y-4">
-            {lines.map((line, index) => (
-              <section key={index} className="rounded-2xl border p-4">
-                <div className="mb-3 flex justify-between">
-                  <h3 className="font-semibold">Item {index + 1}</h3>
-                  {lines.length > 1 && (
-                    <Button
-                      type="button"
-                      size="icon"
-                      variant="ghost"
-                      onClick={() =>
-                        setLines(lines.filter((_, i) => i !== index))
-                      }
-                    >
-                      <Trash2 />
-                    </Button>
-                  )}
-                </div>
-                <div className="grid gap-4 md:grid-cols-2">
-                  <Field label="Tracked item">
-                    <Select
-                      value={line.item}
-                      onValueChange={(value) =>
-                        setLines(
-                          lines.map((row, i) =>
-                            i === index
-                              ? {
-                                  ...row,
-                                  item: value,
-                                  quantity: chosen(value)?.quantity ?? "1",
-                                }
-                              : row,
-                          ),
-                        )
-                      }
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select item" />
-                      </SelectTrigger>
-                      <SelectContent className="backdrop-blur-md">
-                        {quotation?.items
-                          .filter(
-                            (line) =>
-                              !items.some((item) => item.id === line.item),
+              <Field label="Quotation date">
+                <QuotationDateField
+                  name="quotation_date"
+                  today
+                  initial={quotation?.quotation_date}
+                />
+              </Field>
+              <Field label="Expiry date">
+                <QuotationDateField
+                  name="expires_on"
+                  initial={quotation?.expires_on ?? undefined}
+                />
+              </Field>
+              <Field label="Quotation image or PDF">
+                <Input
+                  name="attachment"
+                  type="file"
+                  accept="application/pdf,image/jpeg,image/png,image/webp"
+                />
+              </Field>
+            </div>
+            <div className="space-y-4">
+              {lines.map((line, index) => (
+                <section key={index} className="rounded-2xl border p-4">
+                  <div className="mb-3 flex justify-between">
+                    <h3 className="font-semibold">Item {index + 1}</h3>
+                    {lines.length > 1 && (
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="ghost"
+                        onClick={() =>
+                          setLines(lines.filter((_, i) => i !== index))
+                        }
+                      >
+                        <Trash2 />
+                      </Button>
+                    )}
+                  </div>
+                  <div className="grid gap-4 md:grid-cols-2">
+                    <Field label="Tracked item">
+                      <Select
+                        value={line.item}
+                        onValueChange={(value) =>
+                          setLines(
+                            lines.map((row, i) =>
+                              i === index
+                                ? {
+                                    ...row,
+                                    item: value,
+                                    quantity: chosen(value)?.quantity ?? "1",
+                                  }
+                                : row,
+                            ),
                           )
-                          .map((line) => (
-                            <SelectItem key={line.item} value={line.item}>
-                              {line.item_name}
+                        }
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select item" />
+                        </SelectTrigger>
+                        <SelectContent className="backdrop-blur-md">
+                          {quotation?.items
+                            .filter(
+                              (line) =>
+                                !items.some((item) => item.id === line.item),
+                            )
+                            .map((line) => (
+                              <SelectItem key={line.item} value={line.item}>
+                                {line.item_name}
+                              </SelectItem>
+                            ))}
+                          {items.map((item) => (
+                            <SelectItem key={item.id} value={item.id}>
+                              {item.name} · {item.client_name} · {item.code}
                             </SelectItem>
                           ))}
-                        {items.map((item) => (
-                          <SelectItem key={item.id} value={item.id}>
-                            {item.name} · {item.client_name} · {item.code}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </Field>
-                  <Field label="Quantity">
-                    <Input
-                      value={line.quantity}
-                      type="number"
-                      min="0.0001"
-                      step="0.0001"
-                      onChange={(e) =>
+                        </SelectContent>
+                      </Select>
+                    </Field>
+                    <Field label="Quantity">
+                      <Input
+                        value={line.quantity}
+                        type="number"
+                        min="0.0001"
+                        step="0.0001"
+                        onChange={(e) =>
+                          setLines(
+                            lines.map((row, i) =>
+                              i === index
+                                ? { ...row, quantity: e.target.value }
+                                : row,
+                            ),
+                          )
+                        }
+                      />
+                    </Field>
+                    <Field label="Unit price">
+                      <Input
+                        value={line.unit_price}
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        onChange={(e) =>
+                          setLines(
+                            lines.map((row, i) =>
+                              i === index
+                                ? { ...row, unit_price: e.target.value }
+                                : row,
+                            ),
+                          )
+                        }
+                      />
+                    </Field>
+                    <Field label="Note">
+                      <Input
+                        value={line.note}
+                        onChange={(e) =>
+                          setLines(
+                            lines.map((row, i) =>
+                              i === index
+                                ? { ...row, note: e.target.value }
+                                : row,
+                            ),
+                          )
+                        }
+                      />
+                    </Field>
+                  </div>
+                  <label className="mt-4 flex items-center gap-2 text-sm">
+                    <Checkbox
+                      checked={line.tax_enabled}
+                      onCheckedChange={(value) =>
                         setLines(
                           lines.map((row, i) =>
                             i === index
-                              ? { ...row, quantity: e.target.value }
+                              ? { ...row, tax_enabled: value === true }
                               : row,
                           ),
                         )
                       }
-                    />
-                  </Field>
-                  <Field label="Unit price">
-                    <Input
-                      value={line.unit_price}
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      onChange={(e) =>
-                        setLines(
-                          lines.map((row, i) =>
-                            i === index
-                              ? { ...row, unit_price: e.target.value }
-                              : row,
-                          ),
-                        )
-                      }
-                    />
-                  </Field>
-                  <Field label="Note">
-                    <Input
-                      value={line.note}
-                      onChange={(e) =>
-                        setLines(
-                          lines.map((row, i) =>
-                            i === index
-                              ? { ...row, note: e.target.value }
-                              : row,
-                          ),
-                        )
-                      }
-                    />
-                  </Field>
-                </div>
-                <label className="mt-4 flex items-center gap-2 text-sm">
-                  <Checkbox
-                    checked={line.tax_enabled}
-                    onCheckedChange={(value) =>
-                      setLines(
-                        lines.map((row, i) =>
-                          i === index
-                            ? { ...row, tax_enabled: value === true }
-                            : row,
-                        ),
-                      )
-                    }
-                  />{" "}
-                  Add tax at 7.5%
-                </label>
-              </section>
-            ))}
-          </div>
-          <Button
-            className="mt-4"
-            type="button"
-            variant="outline"
-            onClick={() =>
-              setLines([
-                ...lines,
-                {
-                  item: "",
-                  quantity: "1",
-                  unit_price: "",
-                  tax_enabled: false,
-                  tax_rate: "7.5",
-                  note: "",
-                },
-              ])
-            }
-          >
-            <Plus /> Add another item
-          </Button>
-          <Field label="General note">
-            <Textarea name="notes" defaultValue={quotation?.notes} />
-          </Field>
-          <DialogFooter className="mt-5">
+                    />{" "}
+                    Add tax at 7.5%
+                  </label>
+                </section>
+              ))}
+            </div>
             <Button
-              type="submit"
-              disabled={
-                !supplier ||
-                lines.some((line) => !line.item || line.unit_price === "")
+              className="mt-4"
+              type="button"
+              variant="outline"
+              onClick={() =>
+                setLines([
+                  ...lines,
+                  {
+                    item: "",
+                    quantity: "1",
+                    unit_price: "",
+                    tax_enabled: false,
+                    tax_rate: "7.5",
+                    note: "",
+                  },
+                ])
               }
             >
-              Review
+              <Plus /> Add another item
             </Button>
-          </DialogFooter>
-          {review && (
-            <Review
-              title="Review supplier quotation"
-              onEdit={() => setReview(false)}
-              onConfirm={() => formRef.current && submit(formRef.current)}
-              pending={pending}
-            >
-              <p>
-                {suppliers.find((x) => x.id === supplier)?.label} ·{" "}
-                {lines.length} item(s)
-              </p>
-              {lines.map((line) => (
-                <p key={line.item}>
-                  {chosen(line.item)?.name}:{" "}
-                  {money(
-                    String(Number(line.quantity) * Number(line.unit_price)),
-                  )}
-                </p>
-              ))}
-            </Review>
-          )}
+            <Field label="General note">
+              <Textarea name="notes" defaultValue={quotation?.notes} />
+            </Field>
+            <DialogFooter className="mt-5">
+              <Button
+                type="submit"
+                disabled={
+                  !supplier ||
+                  lines.some((line) => !line.item || line.unit_price === "")
+                }
+              >
+                Review
+              </Button>
+            </DialogFooter>
+          </div>
         </form>
+        {review && (
+          <Review
+            title="Review supplier quotation"
+            onEdit={() => setReview(false)}
+            onConfirm={() => formRef.current && submit(formRef.current)}
+            pending={pending}
+          >
+            <p>
+              {suppliers.find((x) => x.id === supplier)?.label} · {lines.length}{" "}
+              item(s)
+            </p>
+            {lines.map((line) => (
+              <p key={line.item}>
+                {chosen(line.item)?.name}:{" "}
+                {money(String(Number(line.quantity) * Number(line.unit_price)))}
+              </p>
+            ))}
+          </Review>
+        )}
       </DialogContent>
     </Dialog>
   );
@@ -928,7 +936,13 @@ function ClientQuotationForm({
     });
   }
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog
+      open={open}
+      onOpenChange={(value) => {
+        setOpen(value);
+        if (!value) setReview(false);
+      }}
+    >
       <DialogTrigger asChild>
         <Button variant={quotation ? "outline" : "default"}>
           {quotation ? <Pencil /> : <Plus />}{" "}
@@ -959,230 +973,232 @@ function ClientQuotationForm({
             setReview(true);
           }}
         >
-          <DialogHeader>
-            <DialogTitle>
-              {quotation
-                ? quotation.status === "ISSUED"
-                  ? "Revise client quotation"
-                  : "Edit client quotation"
-                : "Create client quotation"}
-            </DialogTitle>
-            <DialogDescription>
-              Add one or more tracked items to this quotation.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="grid gap-4 py-5 md:grid-cols-2">
-            <Field label="Client">
-              <Select
-                value={client}
-                onValueChange={(value) => {
-                  setClient(value);
-                  if (!quotation)
-                    setLines([
-                      {
-                        item: "",
-                        description: "",
-                        quantity: "1",
-                        unit_price: "",
-                      },
-                    ]);
-                }}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select client" />
-                </SelectTrigger>
-                <SelectContent className="backdrop-blur-md">
-                  {clients.map((x) => (
-                    <SelectItem key={x.id} value={x.id}>
-                      {x.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-            <Field label="Quotation date">
-              <QuotationDateField
-                name="quotation_date"
-                today
-                initial={quotation?.quotation_date}
-              />
-            </Field>
-            <Field label="Expiry date">
-              <QuotationDateField
-                name="expires_on"
-                required
-                initial={quotation?.expires_on}
-              />
-            </Field>
-            <Field label="Recipient email">
-              <Input
-                name="recipient_email"
-                type="email"
-                defaultValue={quotation?.recipient_email}
-              />
-            </Field>
-          </div>
-          {lines.map((line, index) => (
-            <section key={index} className="mb-4 rounded-2xl border p-4">
-              <div className="grid gap-4 md:grid-cols-2">
-                <Field label="Tracked item">
-                  <QuotationItemPicker
-                    value={line.item}
-                    items={eligible}
-                    onSelect={(value) => {
-                      const item = items.find((x) => x.id === value);
-                      setLines(
-                        lines.map((row, i) =>
-                          i === index
-                            ? {
-                                ...row,
-                                item: value,
-                                description: item?.name || "",
-                                quantity: item?.quantity || "1",
-                              }
-                            : row,
-                        ),
-                      );
-                    }}
-                  />
-                </Field>
-                <Field label="Custom item name on quote (optional)">
-                  <Input
-                    value={line.description}
-                    onChange={(e) =>
-                      setLines(
-                        lines.map((row, i) =>
-                          i === index
-                            ? { ...row, description: e.target.value }
-                            : row,
-                        ),
-                      )
-                    }
-                  />
-                </Field>
-                <Field label="Quantity">
-                  <Input
-                    type="number"
-                    value={line.quantity}
-                    onChange={(e) =>
-                      setLines(
-                        lines.map((row, i) =>
-                          i === index
-                            ? { ...row, quantity: e.target.value }
-                            : row,
-                        ),
-                      )
-                    }
-                  />
-                </Field>
-                <Field label="Unit price">
-                  <Input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={line.unit_price}
-                    onChange={(e) =>
-                      setLines(
-                        lines.map((row, i) =>
-                          i === index
-                            ? { ...row, unit_price: e.target.value }
-                            : row,
-                        ),
-                      )
-                    }
-                  />
-                </Field>
-              </div>
-            </section>
-          ))}
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() =>
-              setLines([
-                ...lines,
-                { item: "", description: "", quantity: "1", unit_price: "" },
-              ])
-            }
-          >
-            <Plus /> Add item
-          </Button>
-          <div className="mt-5 grid gap-4 md:grid-cols-2">
-            <label className="flex items-center gap-2">
-              <Checkbox
-                checked={tax}
-                onCheckedChange={(v) => setTax(v === true)}
-              />{" "}
-              Add tax (7.5%)
-            </label>
-            <Field label="Discount">
-              <div className="flex gap-2">
+          <div hidden={review}>
+            {!review && (
+              <DialogHeader>
+                <DialogTitle>
+                  {quotation
+                    ? quotation.status === "ISSUED"
+                      ? "Revise client quotation"
+                      : "Edit client quotation"
+                    : "Create client quotation"}
+                </DialogTitle>
+                <DialogDescription>
+                  Add one or more tracked items to this quotation.
+                </DialogDescription>
+              </DialogHeader>
+            )}
+            <div className="grid gap-4 py-5 md:grid-cols-2">
+              <Field label="Client">
                 <Select
-                  value={discountType}
-                  onValueChange={(v: "NONE" | "PERCENT" | "AMOUNT") =>
-                    setDiscountType(v)
-                  }
+                  value={client}
+                  onValueChange={(value) => {
+                    setClient(value);
+                    if (!quotation)
+                      setLines([
+                        {
+                          item: "",
+                          description: "",
+                          quantity: "1",
+                          unit_price: "",
+                        },
+                      ]);
+                  }}
                 >
                   <SelectTrigger>
-                    <SelectValue />
+                    <SelectValue placeholder="Select client" />
                   </SelectTrigger>
                   <SelectContent className="backdrop-blur-md">
-                    <SelectItem value="NONE">No discount</SelectItem>
-                    <SelectItem value="PERCENT">Percentage</SelectItem>
-                    <SelectItem value="AMOUNT">Amount</SelectItem>
+                    {clients.map((x) => (
+                      <SelectItem key={x.id} value={x.id}>
+                        {x.label}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
-                <Input
-                  name="discount_value"
-                  type="number"
-                  defaultValue={quotation?.discount_value ?? "0"}
-                  disabled={discountType === "NONE"}
+              </Field>
+              <Field label="Quotation date">
+                <QuotationDateField
+                  name="quotation_date"
+                  today
+                  initial={quotation?.quotation_date}
                 />
-              </div>
-            </Field>
-            <Field label="Notes">
-              <Textarea name="notes" defaultValue={quotation?.notes} />
-            </Field>
-            <Field label="Terms">
-              <Textarea name="terms" defaultValue={quotation?.terms} />
-            </Field>
-          </div>
-          <input type="hidden" name="currency" value="NGN" />
-          <DialogFooter className="mt-5">
+              </Field>
+              <Field label="Expiry date">
+                <QuotationDateField
+                  name="expires_on"
+                  required
+                  initial={quotation?.expires_on}
+                />
+              </Field>
+              <Field label="Recipient email">
+                <Input
+                  name="recipient_email"
+                  type="email"
+                  defaultValue={quotation?.recipient_email}
+                />
+              </Field>
+            </div>
+            {lines.map((line, index) => (
+              <section key={index} className="mb-4 rounded-2xl border p-4">
+                <div className="grid gap-4 md:grid-cols-2">
+                  <Field label="Tracked item">
+                    <QuotationItemPicker
+                      value={line.item}
+                      items={eligible}
+                      onSelect={(value) => {
+                        const item = items.find((x) => x.id === value);
+                        setLines(
+                          lines.map((row, i) =>
+                            i === index
+                              ? {
+                                  ...row,
+                                  item: value,
+                                  description: item?.name || "",
+                                  quantity: item?.quantity || "1",
+                                }
+                              : row,
+                          ),
+                        );
+                      }}
+                    />
+                  </Field>
+                  <Field label="Custom item name on quote (optional)">
+                    <Input
+                      value={line.description}
+                      onChange={(e) =>
+                        setLines(
+                          lines.map((row, i) =>
+                            i === index
+                              ? { ...row, description: e.target.value }
+                              : row,
+                          ),
+                        )
+                      }
+                    />
+                  </Field>
+                  <Field label="Quantity">
+                    <Input
+                      type="number"
+                      value={line.quantity}
+                      onChange={(e) =>
+                        setLines(
+                          lines.map((row, i) =>
+                            i === index
+                              ? { ...row, quantity: e.target.value }
+                              : row,
+                          ),
+                        )
+                      }
+                    />
+                  </Field>
+                  <Field label="Unit price">
+                    <Input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={line.unit_price}
+                      onChange={(e) =>
+                        setLines(
+                          lines.map((row, i) =>
+                            i === index
+                              ? { ...row, unit_price: e.target.value }
+                              : row,
+                          ),
+                        )
+                      }
+                    />
+                  </Field>
+                </div>
+              </section>
+            ))}
             <Button
-              type="submit"
-              disabled={
-                !client ||
-                lines.some(
-                  (x) => !x.item || !x.description || x.unit_price === "",
-                )
+              type="button"
+              variant="outline"
+              onClick={() =>
+                setLines([
+                  ...lines,
+                  { item: "", description: "", quantity: "1", unit_price: "" },
+                ])
               }
             >
-              Review
+              <Plus /> Add item
             </Button>
-          </DialogFooter>
-          {review && (
-            <Review
-              title="Review client quotation"
-              onEdit={() => setReview(false)}
-              onConfirm={() => formRef.current && submit(formRef.current)}
-              pending={pending}
-            >
-              <p>
-                {clients.find((x) => x.id === client)?.label} · {lines.length}{" "}
-                item(s)
-              </p>
-              {lines.map((line) => (
-                <p key={line.item}>
-                  {items.find((x) => x.id === line.item)?.name}:{" "}
-                  {money(
-                    String(Number(line.quantity) * Number(line.unit_price)),
-                  )}
-                </p>
-              ))}
-            </Review>
-          )}
+            <div className="mt-5 grid gap-4 md:grid-cols-2">
+              <label className="flex items-center gap-2">
+                <Checkbox
+                  checked={tax}
+                  onCheckedChange={(v) => setTax(v === true)}
+                />{" "}
+                Add tax (7.5%)
+              </label>
+              <Field label="Discount">
+                <div className="flex gap-2">
+                  <Select
+                    value={discountType}
+                    onValueChange={(v: "NONE" | "PERCENT" | "AMOUNT") =>
+                      setDiscountType(v)
+                    }
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="backdrop-blur-md">
+                      <SelectItem value="NONE">No discount</SelectItem>
+                      <SelectItem value="PERCENT">Percentage</SelectItem>
+                      <SelectItem value="AMOUNT">Amount</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <Input
+                    name="discount_value"
+                    type="number"
+                    defaultValue={quotation?.discount_value ?? "0"}
+                    disabled={discountType === "NONE"}
+                  />
+                </div>
+              </Field>
+              <Field label="Notes">
+                <Textarea name="notes" defaultValue={quotation?.notes} />
+              </Field>
+              <Field label="Terms">
+                <Textarea name="terms" defaultValue={quotation?.terms} />
+              </Field>
+            </div>
+            <input type="hidden" name="currency" value="NGN" />
+            <DialogFooter className="mt-5">
+              <Button
+                type="submit"
+                disabled={
+                  !client ||
+                  lines.some(
+                    (x) => !x.item || !x.description || x.unit_price === "",
+                  )
+                }
+              >
+                Review
+              </Button>
+            </DialogFooter>
+          </div>
         </form>
+        {review && (
+          <Review
+            title="Review client quotation"
+            onEdit={() => setReview(false)}
+            onConfirm={() => formRef.current && submit(formRef.current)}
+            pending={pending}
+          >
+            <p>
+              {clients.find((x) => x.id === client)?.label} · {lines.length}{" "}
+              item(s)
+            </p>
+            {lines.map((line) => (
+              <p key={line.item}>
+                {items.find((x) => x.id === line.item)?.name}:{" "}
+                {money(String(Number(line.quantity) * Number(line.unit_price)))}
+              </p>
+            ))}
+          </Review>
+        )}
       </DialogContent>
     </Dialog>
   );
@@ -1273,29 +1289,29 @@ function Review({
   pending: boolean;
 }) {
   return (
-    <section
-      className="mt-5 space-y-4 rounded-xl border p-4"
-      aria-label={title}
-    >
-      <div>
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>
-            Confirm the details before saving.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="space-y-2 rounded-xl bg-muted/60 p-4 text-sm">
-          {children}
-        </div>
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={onEdit}>
-            Edit
-          </Button>
-          <Button type="button" disabled={pending} onClick={onConfirm}>
-            {pending ? "Saving…" : "Confirm and save"}
-          </Button>
-        </DialogFooter>
+    <section className="space-y-6" aria-label={title}>
+      <DialogHeader>
+        <DialogTitle>{title}</DialogTitle>
+        <DialogDescription>
+          Confirm the details before saving.
+        </DialogDescription>
+      </DialogHeader>
+      <div className="space-y-4 rounded-xl border bg-muted/60 p-5 text-sm [&>p]:break-words">
+        {children}
       </div>
+      <DialogFooter className="gap-3">
+        <Button
+          type="button"
+          variant="outline"
+          disabled={pending}
+          onClick={onEdit}
+        >
+          Edit
+        </Button>
+        <Button type="button" disabled={pending} onClick={onConfirm}>
+          {pending ? "Saving…" : "Confirm and save"}
+        </Button>
+      </DialogFooter>
     </section>
   );
 }
@@ -1336,9 +1352,13 @@ function QuotationDateField({
             {required && " *"}
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="w-auto p-0" align="start">
+        <PopoverContent
+          className="w-[var(--radix-popover-trigger-width)] p-0"
+          align="start"
+        >
           <Calendar
             mode="single"
+            className="w-full"
             required={today || required}
             selected={selected}
             onSelect={(value: Date | undefined) => {
