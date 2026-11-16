@@ -562,7 +562,10 @@ function CreateRecordDialog(props: Props) {
           item: line.item,
           quantity: Number(line.quantity),
           description:
-            props.items.find((row) => row.id === line.item)?.description ?? "",
+            props.items.find((row) => row.id === line.item)
+              ?.latest_quotation_description ||
+            props.items.find((row) => row.id === line.item)?.name ||
+            "",
         })),
       };
     return {
@@ -653,7 +656,7 @@ function CreateRecordDialog(props: Props) {
                 setValue={setWaybillLine}
                 options={lines.map((row) => ({
                   id: row.id,
-                  label: `${row.waybill.reference} · ${row.item_name} · ${row.quantity} ${row.unit}`,
+                  label: `${row.waybill.reference} · ${row.item_name} · ${Number(row.quantity).toLocaleString("en-NG")} ${row.unit}`,
                 }))}
               />
             )}
@@ -673,7 +676,7 @@ function CreateRecordDialog(props: Props) {
                     <span>
                       {index + 1}.{" "}
                       {props.items.find((row) => row.id === line.item)?.name} ·{" "}
-                      {line.quantity}{" "}
+                      {Number(line.quantity).toLocaleString("en-NG")}{" "}
                       {props.items.find((row) => row.id === line.item)?.unit}
                     </span>
                     <Button

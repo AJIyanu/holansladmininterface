@@ -20,7 +20,12 @@ export function QuotationTemplate({
         ]
       : []),
     ...(Number(quotation.totals.tax) > 0
-      ? [[`VAT (${quotation.tax_rate}%)`, quotation.totals.tax]]
+      ? [
+          [
+            `VAT (${Number(quotation.tax_rate).toLocaleString("en-NG")}%)`,
+            quotation.totals.tax,
+          ],
+        ]
       : []),
     ["TOTAL", quotation.totals.total],
   ];

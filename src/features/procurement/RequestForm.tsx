@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { format } from "date-fns";
-import { CalendarIcon, Plus, Trash2 } from "lucide-react";
+import { CalendarIcon, Plus, Repeat2, Trash2 } from "lucide-react";
 import { useState, useTransition } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -33,9 +33,13 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
-import { createItemRequest, uploadItemImages } from "./actions";
+import {
+  createItemRequest,
+  reorderRequestedItem,
+  uploadItemImages,
+} from "./actions";
 import { itemRequestSchema, type ItemRequestValues } from "./schema";
-import type { Option } from "./types";
+import type { Option, RequestedItem } from "./types";
 
 const units = [
   "piece",
@@ -60,7 +64,13 @@ const emptyItem = {
   deadline: "",
 };
 
-export function RequestForm({ clients }: { clients: Option[] }) {
+export function RequestForm({
+  clients,
+  sourceItem,
+}: {
+  clients: Option[];
+  sourceItem?: RequestedItem;
+}) {
   const [open, setOpen] = useState(false);
   const [reviewing, setReviewing] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -68,11 +78,25 @@ export function RequestForm({ clients }: { clients: Option[] }) {
   const form = useForm<ItemRequestValues>({
     resolver: zodResolver(itemRequestSchema),
     defaultValues: {
-      client: "",
-      received_via: "",
-      received_via_custom: "",
+      client: sourceItem?.client ?? "",
+      received_via:
+        (sourceItem?.received_via as ItemRequestValues["received_via"]) ?? "",
+      received_via_custom: sourceItem?.received_via_custom ?? "",
       notes: "",
-      items: [emptyItem],
+      items: sourceItem
+        ? [
+            {
+              name: sourceItem.name,
+              description: sourceItem.description,
+              specification: sourceItem.specification,
+              brand: sourceItem.brand,
+              quantity: Number(sourceItem.quantity),
+              unit: sourceItem.unit,
+              urgency: sourceItem.urgency,
+              deadline: sourceItem.deadline ?? "",
+            },
+          ]
+        : [emptyItem],
     },
   });
   const items = useFieldArray({ control: form.control, name: "items" });
@@ -95,7 +119,9 @@ export function RequestForm({ clients }: { clients: Option[] }) {
 
   function submit() {
     startTransition(async () => {
-      const result = await createItemRequest(form.getValues());
+      const result = sourceItem
+        ? await reorderRequestedItem(sourceItem.id, form.getValues())
+        : await createItemRequest(form.getValues());
       if (!result.success) {
         toast.error(result.message);
         return;
@@ -117,13 +143,14 @@ export function RequestForm({ clients }: { clients: Option[] }) {
           ? `${result.message} ${imageFailures} image(s) could not be uploaded.`
           : result.message,
       );
-      form.reset({
-        client: "",
-        received_via: "",
-        received_via_custom: "",
-        notes: "",
-        items: [emptyItem],
-      });
+      if (!sourceItem)
+        form.reset({
+          client: "",
+          received_via: "",
+          received_via_custom: "",
+          notes: "",
+          items: [emptyItem],
+        });
       setReviewing(false);
       setImages({});
       setOpen(false);
@@ -133,18 +160,26 @@ export function RequestForm({ clients }: { clients: Option[] }) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button>
-          <Plus className="size-4" /> Register item request
+        <Button variant={sourceItem ? "outline" : "default"}>
+          {sourceItem ? (
+            <Repeat2 className="size-4" />
+          ) : (
+            <Plus className="size-4" />
+          )}
+          {sourceItem ? "Reorder item" : "Register item request"}
         </Button>
       </DialogTrigger>
       <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-4xl">
         {reviewing ? (
           <>
             <DialogHeader>
-              <DialogTitle>Review item request</DialogTitle>
+              <DialogTitle>
+                {sourceItem ? "Review reordered item" : "Review item request"}
+              </DialogTitle>
               <DialogDescription>
-                Confirm the client and every item before saving. Each item will
-                receive its own tracker and unique code.
+                {sourceItem
+                  ? "Confirm the client and item before saving. The reordered item will receive its own tracker and unique code."
+                  : "Confirm the client and every item before saving. Each item will receive its own tracker and unique code."}
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-5 py-2">
@@ -220,10 +255,13 @@ export function RequestForm({ clients }: { clients: Option[] }) {
             className="space-y-6"
           >
             <DialogHeader>
-              <DialogTitle>Register item request</DialogTitle>
+              <DialogTitle>
+                {sourceItem ? "Reorder item" : "Register item request"}
+              </DialogTitle>
               <DialogDescription>
-                One client request may contain several items. Each saved item
-                starts an independent tracker.
+                {sourceItem
+                  ? "Change any copied detail before creating the independent reorder tracker."
+                  : "One client request may contain several items. Each saved item starts an independent tracker."}
               </DialogDescription>
             </DialogHeader>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -296,13 +334,15 @@ export function RequestForm({ clients }: { clients: Option[] }) {
                     Add every item included in this client request.
                   </p>
                 </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => items.append(emptyItem)}
-                >
-                  <Plus className="size-4" /> Add item
-                </Button>
+                {!sourceItem && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => items.append(emptyItem)}
+                  >
+                    <Plus className="size-4" /> Add item
+                  </Button>
+                )}
               </div>
               {items.fields.map((field, index) => (
                 <article

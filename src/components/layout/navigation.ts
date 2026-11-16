@@ -248,45 +248,15 @@ export const dashboardNavigation: NavigationSection[] = [
         children: [
           {
             title: "Invoice Requests",
-            href: "/dashboard/procurement/finance-requests?kind=INVOICE",
+            href: "/dashboard/procurement/finance-requests",
             icon: HandCoins,
-            permission: "procurement.financerequest.view",
+            permission: "procurement.invoicerequest.view",
           },
           {
             title: "Advance Requests",
             href: "/dashboard/procurement/finance-requests?kind=ADVANCE",
             icon: HandCoins,
-            permission: "procurement.financerequest.view",
-          },
-          {
-            title: "Cost Breakdowns",
-            href: "/dashboard/procurement/costs",
-            icon: HandCoins,
-            permission: "procurement.procurementcost.view",
-          },
-        ],
-      },
-      {
-        title: "Documents",
-        icon: FileText,
-        children: [
-          {
-            title: "Document Register",
-            href: "/dashboard/procurement/document-register",
-            icon: FileText,
-            permission: "procurement.documentregister.view",
-          },
-          {
-            title: "Prepare Document",
-            href: "/dashboard/procurement/document-versions/new",
-            icon: FileText,
-            permission: "procurement.documentversion.create",
-          },
-          {
-            title: "Uploaded Evidence",
-            href: "/dashboard/procurement/documents",
-            icon: FileText,
-            permission: "procurement.procurementdocument.view",
+            permission: "procurement.invoicerequest.view",
           },
         ],
       },

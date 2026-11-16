@@ -1,5 +1,48 @@
 export type Option = { id: string; label: string };
 
+export type InvoiceRequest = {
+  id: string;
+  item: string;
+  item_name: string;
+  item_code: string;
+  client: string;
+  client_name: string;
+  description: string;
+  quantity: string;
+  unit: string;
+  unit_price: string;
+  currency: "NGN" | "USD" | "GBP";
+  purchase_order_reference: string;
+  waybill_reference: string;
+  notes: string;
+  status: "QUEUED" | "APPROVED" | "CANCELLED";
+  decision_reason: string;
+  decided_at: string | null;
+  decided_by_name: string;
+  invoice_id: string | null;
+  invoice_reference: string | null;
+  invoice_version: number | null;
+  created_by_name: string;
+  created_at: string;
+};
+
+export type InvoiceRequestEligible = {
+  item: string;
+  item_code: string;
+  client: string;
+  client_name: string;
+  description: string;
+  quantity: string;
+  unit: string;
+  unit_price: string;
+  currency: "NGN" | "USD" | "GBP";
+  purchase_order: string;
+  purchase_order_reference: string;
+  waybill: string;
+  waybill_reference: string;
+  request_status: "QUEUED" | "APPROVED" | null;
+};
+
 export type ItemImage = {
   id: string;
   filename: string;
@@ -28,6 +71,8 @@ export type ItemActivity = {
 export type RequestedItem = {
   id: string;
   request: string;
+  reordered_from: string | null;
+  reordered_from_code: string | null;
   code: string;
   name: string;
   description: string;
@@ -48,6 +93,7 @@ export type RequestedItem = {
   latest_activity: ItemActivity | null;
   activity_count: number;
   latest_quotation_price?: string | null;
+  latest_quotation_description?: string | null;
   created_by_name: string;
   created_at: string;
   updated_at: string;

@@ -9,6 +9,7 @@ import { RequestForm } from "@/features/procurement/RequestForm";
 import { TrackerCards } from "@/features/procurement/TrackerCards";
 import { TrackerDetail } from "@/features/procurement/TrackerDetail";
 import { PurchasingWorkspace } from "@/features/procurement/PurchasingWorkspace";
+import { InvoiceRequestsWorkspace } from "@/features/procurement/InvoiceRequestsWorkspace";
 import {
   ClientQuotationDetail,
   ClientQuotationsWorkspace,
@@ -25,6 +26,8 @@ import type {
   Purchase,
   Waybill,
   ItemVerdict,
+  InvoiceRequest,
+  InvoiceRequestEligible,
   TrackerDetail as TrackerDetailType,
 } from "@/features/procurement/types";
 import { getCurrentUser } from "@/lib/auth-server";
@@ -65,6 +68,29 @@ export default async function ProcurementPage({ params, searchParams }: Props) {
   }
   const isRequestTracks = routeSegments[0] === "requesttracks";
   const segments = isRequestTracks ? routeSegments.slice(1) : routeSegments;
+  if (
+    !isRequestTracks &&
+    segments[0] === "finance-requests" &&
+    segments.length === 1 &&
+    search.kind !== "ADVANCE"
+  ) {
+    if (!hasPermission(user, "procurement.invoicerequest.view"))
+      redirect("/dashboard/unauthorized");
+    const [requests, eligible] = await Promise.all([
+      safeFetch<Page<InvoiceRequest>>(
+        `/procurement/invoice-requests/?${queryString(search, ["search", "ordering", "page"])}`,
+      ),
+      safeFetch<InvoiceRequestEligible[]>(
+        "/procurement/invoice-requests/eligible/",
+      ),
+    ]);
+    return (
+      <InvoiceRequestsWorkspace
+        requests={requests.results}
+        eligible={eligible}
+      />
+    );
+  }
   if (
     !isRequestTracks &&
     segments[0] === "purchasing" &&
@@ -225,13 +251,18 @@ export default async function ProcurementPage({ params, searchParams }: Props) {
   if (isRequestTracks && segments[0] === "items" && segments.length === 2) {
     if (!hasPermission(user, "procurement.itemtracker.view"))
       redirect("/dashboard/unauthorized");
-    const item = await trackerDetail(segments[1]);
+    const [item, clients] = await Promise.all([
+      trackerDetail(segments[1]),
+      safeFetch<Option[]>("/procurement/item-requests/client-options/"),
+    ]);
     return (
       <TrackerDetail
         item={item}
         canAdd={hasPermission(user, "procurement.itemactivity.create")}
         canChangeStatus={hasPermission(user, "procurement.itemstatus.edit")}
         canEdit={hasPermission(user, "procurement.requesteditem.edit")}
+        canReorder={hasPermission(user, "procurement.itemrequest.create")}
+        clients={clients}
         canAddPictures={hasPermission(
           user,
           "procurement.requesteditemimage.create",
@@ -271,6 +302,7 @@ export default async function ProcurementPage({ params, searchParams }: Props) {
         suppliers={suppliers}
         items={openItems}
         canCreate={hasPermission(user, "procurement.supplierquote.create")}
+        canEdit={hasPermission(user, "procurement.supplierquote.edit")}
       />
     );
   }
@@ -281,15 +313,18 @@ export default async function ProcurementPage({ params, searchParams }: Props) {
   ) {
     if (!hasPermission(user, "procurement.supplierquote.view"))
       redirect("/dashboard/unauthorized");
-    const quote = await safeFetch<SupplierQuote>(
-      `/procurement/supplier-quotes/${segments[1]}/`,
-    );
+    const [quote, suppliers, openItems] = await Promise.all([
+      safeFetch<SupplierQuote>(`/procurement/supplier-quotes/${segments[1]}/`),
+      safeFetch<Option[]>("/procurement/supplier-quotes/supplier-options/"),
+      quotationItems(),
+    ]);
     return (
       <SupplierQuotesWorkspace
         quotes={[quote]}
-        suppliers={[]}
-        items={[]}
+        suppliers={suppliers}
+        items={openItems}
         canCreate={false}
+        canEdit={hasPermission(user, "procurement.supplierquote.edit")}
       />
     );
   }
@@ -419,8 +454,8 @@ function futureProcurementTitle(segments: string[], search: Search) {
   const [resource, action] = segments;
   if (resource === "purchase-orders" && action === "new")
     return "Record Purchase Order";
-  if (resource === "finance-requests")
-    return search.kind === "ADVANCE" ? "Advance Requests" : "Invoice Requests";
+  if (resource === "finance-requests" && search.kind === "ADVANCE")
+    return "Advance Requests";
   const titles: Record<string, string> = {
     "supplier-quotations": "Supplier Quotes & Prices",
     quotations: "Client Quotations",

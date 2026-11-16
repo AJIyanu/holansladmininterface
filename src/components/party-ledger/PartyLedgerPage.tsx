@@ -1,4 +1,5 @@
 import { ReceiptEditor } from "@/components/sales-receipt/ReceiptEditor";
+import { Button } from "@/components/ui/button";
 import { SalesReceipts } from "@/components/sales-receipt/SalesReceipts";
 import Link from "next/link";
 import { StatementHistory } from "./StatementHistory";
@@ -18,6 +19,7 @@ import { SalesInvoices } from "@/components/sales-invoice/SalesInvoices";
 import { PurchaseEditor } from "@/components/purchases/PurchaseEditor";
 import { PurchaseHistory } from "@/components/purchases/PurchaseHistory";
 import type { BookSearch } from "@/components/cash-book/BookFilters";
+import type { InvoiceRequest } from "@/features/procurement/types";
 
 export async function PartyLedgerPage({
   kind,
@@ -56,14 +58,30 @@ export async function PartyLedgerPage({
       is_active: boolean;
     }>
   >("/ledger/accounts/");
+  const queued =
+    kind === "sales" &&
+    hasPermission(user, "procurement.invoicerequest.approve")
+      ? await serverFetch<{ count: number; results: InvoiceRequest[] }>(
+          "/procurement/invoice-requests/?status=QUEUED&page=1",
+        )
+      : undefined;
   return (
     <main className="space-y-6 p-4 md:p-6">
-      <header className="space-y-2">
-        <p className="text-sm text-muted-foreground">Accounts</p>
-        <h1 className="font-heading text-3xl font-bold">{title}</h1>
-        <p className="text-muted-foreground">
-          Select a {label} to open their ledger workspace.
-        </p>
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div className="space-y-2">
+          <p className="text-sm text-muted-foreground">Accounts</p>
+          <h1 className="font-heading text-3xl font-bold">{title}</h1>
+          <p className="text-muted-foreground">
+            Select a {label} to open their ledger workspace.
+          </p>
+        </div>
+        {!!queued?.count && (
+          <Button asChild>
+            <Link href="/dashboard/ledger/ledgers/sales/queued-requests">
+              View queued requests ({queued.count})
+            </Link>
+          </Button>
+        )}
       </header>
       {error ? (
         <div className="space-y-3 rounded-xl border bg-card p-5">

@@ -33,6 +33,108 @@ function errorResult<T = undefined>(error: unknown): Result<T> {
   return { success: false, message: "Unable to save this change. Try again." };
 }
 
+export async function createInvoiceRequest(input: unknown): Promise<Result> {
+  const schema = z.object({
+    item: z.string().uuid(),
+    description: z.string().min(1),
+    quantity: z.coerce.number().positive(),
+    unit: z.string().min(1),
+    unit_price: z.coerce.number().min(0),
+    currency: z.enum(["NGN", "USD", "GBP"]),
+    notes: z.string().default(""),
+  });
+  const parsed = schema.safeParse(input);
+  if (!parsed.success)
+    return { success: false, message: "Review the invoice request." };
+  const user = await getCurrentUser();
+  if (!user || !hasPermission(user, "procurement.invoicerequest.create"))
+    return { success: false, message: "You cannot request invoices." };
+  try {
+    await serverFetch("/procurement/invoice-requests/", {
+      method: "POST",
+      body: JSON.stringify(parsed.data),
+    });
+    revalidatePath("/dashboard/procurement/finance-requests");
+    return {
+      success: true,
+      message: "Invoice request queued for Account review.",
+    };
+  } catch (error) {
+    return errorResult(error);
+  }
+}
+
+export async function decideInvoiceRequest(input: unknown): Promise<Result> {
+  const parsed = z
+    .object({
+      id: z.string().uuid(),
+      action: z.enum(["approve", "cancel"]),
+      values: z.unknown(),
+    })
+    .safeParse(input);
+  if (!parsed.success)
+    return { success: false, message: "Review this decision." };
+  const user = await getCurrentUser();
+  const permission =
+    parsed.data.action === "approve"
+      ? "procurement.invoicerequest.approve"
+      : "procurement.invoicerequest.cancel";
+  if (!user || !hasPermission(user, permission))
+    return { success: false, message: "You cannot make this decision." };
+  try {
+    await serverFetch(
+      `/procurement/invoice-requests/${parsed.data.id}/${parsed.data.action}/`,
+      { method: "POST", body: JSON.stringify(parsed.data.values) },
+    );
+    revalidatePath("/dashboard/ledger/ledgers/sales");
+    revalidatePath("/dashboard/ledger/ledgers/sales/queued-requests");
+    revalidatePath("/dashboard/procurement/finance-requests");
+    return {
+      success: true,
+      message:
+        parsed.data.action === "approve"
+          ? "Invoice created and confirmed."
+          : "Invoice request cancelled.",
+    };
+  } catch (error) {
+    return errorResult(error);
+  }
+}
+
+export async function emailInvoiceRequest(input: unknown): Promise<Result> {
+  const parsed = z
+    .object({
+      id: z.string().uuid(),
+      version: z.number().int().positive(),
+      destination: z.string().email(),
+    })
+    .safeParse(input);
+  if (!parsed.success)
+    return { success: false, message: "Enter a valid email address." };
+  const user = await getCurrentUser();
+  if (!user || !hasPermission(user, "procurement.invoicerequest.email"))
+    return { success: false, message: "You cannot email this invoice." };
+  try {
+    await serverFetch(
+      `/procurement/invoice-requests/${parsed.data.id}/email/`,
+      {
+        method: "POST",
+        body: JSON.stringify({
+          request_key: crypto.randomUUID(),
+          version: parsed.data.version,
+          destination: parsed.data.destination,
+        }),
+      },
+    );
+    return {
+      success: true,
+      message: "Invoice accepted by the email provider.",
+    };
+  } catch (error) {
+    return errorResult(error);
+  }
+}
+
 export async function createItemRequest(
   input: unknown,
 ): Promise<Result<ItemRequest>> {
@@ -60,6 +162,44 @@ export async function createItemRequest(
     revalidatePath("/dashboard/procurement/requesttracks/requests");
     revalidatePath("/dashboard/procurement/requesttracks/items");
     return { success: true, message: "Item request registered.", data };
+  } catch (error) {
+    return errorResult(error);
+  }
+}
+
+export async function reorderRequestedItem(
+  sourceItem: string,
+  input: unknown,
+): Promise<Result<ItemRequest>> {
+  const parsed = itemRequestSchema.safeParse(input);
+  if (!parsed.success || parsed.data.items.length !== 1)
+    return { success: false, message: "Review the reordered item details." };
+  const user = await getCurrentUser();
+  if (!user || !hasPermission(user, "procurement.itemrequest.create"))
+    return { success: false, message: "You cannot reorder requested items." };
+  try {
+    const data = await serverFetch<ItemRequest>(
+      `/procurement/items/${sourceItem}/reorder/`,
+      {
+        method: "POST",
+        body: JSON.stringify({
+          ...parsed.data,
+          items: parsed.data.items.map((item) => ({
+            ...item,
+            deadline: item.deadline || null,
+            quantity: String(item.quantity),
+          })),
+        }),
+      },
+    );
+    revalidatePath("/dashboard/procurement/requesttracks/requests");
+    revalidatePath("/dashboard/procurement/requesttracks/items");
+    revalidatePath(`/dashboard/procurement/requesttracks/items/${sourceItem}`);
+    return {
+      success: true,
+      message: "Item reordered with a new tracker.",
+      data,
+    };
   } catch (error) {
     return errorResult(error);
   }
@@ -240,6 +380,29 @@ export async function createSupplierQuote(formData: FormData): Promise<Result> {
   }
 }
 
+export async function editSupplierQuote(
+  id: string,
+  formData: FormData,
+): Promise<Result> {
+  const user = await getCurrentUser();
+  if (!user || !hasPermission(user, "procurement.supplierquote.edit"))
+    return { success: false, message: "You cannot edit supplier quotations." };
+  try {
+    await serverFetch(`/procurement/supplier-quotes/${id}/`, {
+      method: "PATCH",
+      body: formData,
+    });
+    revalidatePath("/dashboard/procurement/supplier-quotations");
+    revalidatePath("/dashboard/procurement/requesttracks/items");
+    return {
+      success: true,
+      message: "Supplier quotation updated and recorded in item activity.",
+    };
+  } catch (error) {
+    return errorResult(error);
+  }
+}
+
 export async function createClientQuotation(input: unknown): Promise<Result> {
   const schema = z.object({
     client: z.string().uuid(),
@@ -257,7 +420,7 @@ export async function createClientQuotation(input: unknown): Promise<Result> {
       .array(
         z.object({
           item: z.string().uuid(),
-          description: z.string().min(1),
+          description: z.string(),
           quantity: z.coerce.number().positive(),
           unit_price: z.coerce.number().min(0),
         }),

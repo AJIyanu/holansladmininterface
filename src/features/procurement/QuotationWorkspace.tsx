@@ -35,6 +35,7 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   createClientQuotation,
   createSupplierQuote,
+  editSupplierQuote,
   editClientQuotation,
   emailClientQuotation,
   issueClientQuotation,
@@ -47,6 +48,7 @@ import type {
   SupplierQuote,
 } from "./types";
 import { QuotationTemplate } from "@/templates/QuotationTemplate";
+import { formatQuantity } from "./format";
 
 const money = (value: string, currency = "NGN") =>
   new Intl.NumberFormat("en-NG", { style: "currency", currency }).format(
@@ -64,11 +66,13 @@ export function SupplierQuotesWorkspace({
   suppliers,
   items,
   canCreate,
+  canEdit,
 }: {
   quotes: SupplierQuote[];
   suppliers: Option[];
   items: RequestedItem[];
   canCreate: boolean;
+  canEdit: boolean;
 }) {
   return (
     <WorkspaceHeader
@@ -109,8 +113,10 @@ export function SupplierQuotesWorkspace({
                   <div>
                     <p className="font-medium">{line.item_name}</p>
                     <p className="text-xs text-muted-foreground">
-                      {line.quantity} {line.unit}
-                      {line.tax_enabled ? ` · ${line.tax_rate}% tax` : ""}
+                      {formatQuantity(line.quantity, line.unit)}
+                      {line.tax_enabled
+                        ? ` · ${Number(line.tax_rate).toLocaleString("en-NG")}% tax`
+                        : ""}
                     </p>
                   </div>
                   <p className="font-semibold">
@@ -121,14 +127,23 @@ export function SupplierQuotesWorkspace({
             </div>
             <div className="mt-4 flex items-center justify-between text-sm text-muted-foreground">
               <span>Recorded by {quote.created_by_name}</span>
-              {quote.has_attachment && (
-                <a
-                  className="font-medium text-primary hover:underline"
-                  href={`/api/procurement/supplier-quotes/${quote.id}/attachment`}
-                >
-                  Download attachment
-                </a>
-              )}
+              <div className="flex items-center gap-2">
+                {quote.has_attachment && (
+                  <a
+                    className="font-medium text-primary hover:underline"
+                    href={`/api/procurement/supplier-quotes/${quote.id}/attachment`}
+                  >
+                    Download attachment
+                  </a>
+                )}
+                {canEdit && (
+                  <SupplierQuoteForm
+                    suppliers={suppliers}
+                    items={items}
+                    quotation={quote}
+                  />
+                )}
+              </div>
             </div>
           </article>
         ))}
@@ -143,26 +158,37 @@ export function SupplierQuotesWorkspace({
 function SupplierQuoteForm({
   suppliers,
   items,
+  quotation,
 }: {
   suppliers: Option[];
   items: RequestedItem[];
+  quotation?: SupplierQuote;
 }) {
   const formRef = useRef<HTMLFormElement>(null);
   const [open, setOpen] = useState(false);
   const [review, setReview] = useState(false);
   const [pending, start] = useTransition();
-  const [supplier, setSupplier] = useState("");
-  const [channel, setChannel] = useState("EMAIL");
-  const [lines, setLines] = useState([
-    {
-      item: "",
-      quantity: "1",
-      unit_price: "",
-      tax_enabled: false,
-      tax_rate: "7.5",
-      note: "",
-    },
-  ]);
+  const [supplier, setSupplier] = useState(quotation?.supplier ?? "");
+  const [channel, setChannel] = useState(quotation?.received_via ?? "EMAIL");
+  const [lines, setLines] = useState(
+    quotation?.items.map((line) => ({
+      item: line.item,
+      quantity: line.quantity,
+      unit_price: line.unit_price,
+      tax_enabled: line.tax_enabled,
+      tax_rate: line.tax_rate,
+      note: line.note,
+    })) ?? [
+      {
+        item: "",
+        quantity: "1",
+        unit_price: "",
+        tax_enabled: false,
+        tax_rate: "7.5",
+        note: "",
+      },
+    ],
+  );
   const chosen = (id: string) => items.find((item) => item.id === id);
   function submit(form: HTMLFormElement) {
     const data = new FormData(form);
@@ -174,7 +200,9 @@ function SupplierQuoteForm({
     data.set("received_via", channel);
     data.set("items", JSON.stringify(lines));
     start(async () => {
-      const result = await createSupplierQuote(data);
+      const result = quotation
+        ? await editSupplierQuote(quotation.id, data)
+        : await createSupplierQuote(data);
       if (result.success) {
         setReview(false);
         setOpen(false);
@@ -185,8 +213,9 @@ function SupplierQuoteForm({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button>
-          <Plus /> Add price/quote
+        <Button variant={quotation ? "outline" : "default"}>
+          {quotation ? <Pencil /> : <Plus />}{" "}
+          {quotation ? "Edit" : "Add price/quote"}
         </Button>
       </DialogTrigger>
       <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto backdrop-blur-md">
@@ -198,7 +227,11 @@ function SupplierQuoteForm({
           }}
         >
           <DialogHeader>
-            <DialogTitle>Add supplier price or quotation</DialogTitle>
+            <DialogTitle>
+              {quotation
+                ? "Edit supplier price or quotation"
+                : "Add supplier price or quotation"}
+            </DialogTitle>
             <DialogDescription>
               Attach one supplier response to one or more tracked items.
             </DialogDescription>
@@ -247,17 +280,31 @@ function SupplierQuoteForm({
             </Field>
             {channel === "CUSTOM" && (
               <Field label="Describe where it was received">
-                <Input name="received_via_custom" required />
+                <Input
+                  name="received_via_custom"
+                  required
+                  defaultValue={quotation?.received_via_custom}
+                />
               </Field>
             )}
             <Field label="Supplier reference">
-              <Input name="supplier_reference" />
+              <Input
+                name="supplier_reference"
+                defaultValue={quotation?.supplier_reference}
+              />
             </Field>
             <Field label="Quotation date">
-              <QuotationDateField name="quotation_date" today />
+              <QuotationDateField
+                name="quotation_date"
+                today
+                initial={quotation?.quotation_date}
+              />
             </Field>
             <Field label="Expiry date">
-              <QuotationDateField name="expires_on" />
+              <QuotationDateField
+                name="expires_on"
+                initial={quotation?.expires_on ?? undefined}
+              />
             </Field>
             <Field label="Quotation image or PDF">
               <Input
@@ -307,6 +354,16 @@ function SupplierQuoteForm({
                         <SelectValue placeholder="Select item" />
                       </SelectTrigger>
                       <SelectContent className="backdrop-blur-md">
+                        {quotation?.items
+                          .filter(
+                            (line) =>
+                              !items.some((item) => item.id === line.item),
+                          )
+                          .map((line) => (
+                            <SelectItem key={line.item} value={line.item}>
+                              {line.item_name}
+                            </SelectItem>
+                          ))}
                         {items.map((item) => (
                           <SelectItem key={item.id} value={item.id}>
                             {item.name} · {item.client_name} · {item.code}
@@ -403,7 +460,7 @@ function SupplierQuoteForm({
             <Plus /> Add another item
           </Button>
           <Field label="General note">
-            <Textarea name="notes" />
+            <Textarea name="notes" defaultValue={quotation?.notes} />
           </Field>
           <DialogFooter className="mt-5">
             <Button
@@ -980,8 +1037,7 @@ function ClientQuotationForm({
                             ? {
                                 ...row,
                                 item: value,
-                                description:
-                                  item?.description || item?.name || "",
+                                description: item?.name || "",
                                 quantity: item?.quantity || "1",
                               }
                             : row,
@@ -990,7 +1046,7 @@ function ClientQuotationForm({
                     }}
                   />
                 </Field>
-                <Field label="Item Description on Quote">
+                <Field label="Custom item name on quote (optional)">
                   <Input
                     value={line.description}
                     onChange={(e) =>

@@ -52,13 +52,16 @@ import {
 } from "./actions";
 import { formatDate, formatQuantity, titleCase } from "./format";
 import { itemEditSchema, type ItemEditValues } from "./schema";
-import type { TrackerDetail as Detail } from "./types";
+import type { Option, TrackerDetail as Detail } from "./types";
+import { RequestForm } from "./RequestForm";
 
 export function TrackerDetail({
   item,
   canAdd,
   canChangeStatus,
   canEdit,
+  canReorder,
+  clients,
   canAddPictures,
   canDeletePictures,
 }: {
@@ -66,6 +69,8 @@ export function TrackerDetail({
   canAdd: boolean;
   canChangeStatus: boolean;
   canEdit: boolean;
+  canReorder: boolean;
+  clients: Option[];
   canAddPictures: boolean;
   canDeletePictures: boolean;
 }) {
@@ -91,6 +96,7 @@ export function TrackerDetail({
               canDelete={canDeletePictures}
             />
           )}
+          {canReorder && <RequestForm clients={clients} sourceItem={item} />}
           {canEdit && !complete && <EditItemDialog item={item} />}
           {canAdd && !complete && <ActivityDialog item={item} />}
           {canChangeStatus && !complete && <StatusDialog item={item} />}
