@@ -40,7 +40,19 @@ first, followed by Item Requests and Item Trackers. Their routes are
 `/dashboard/procurement/requesttracks/items` (including `items/{id}` details).
 Legacy page URLs redirect to these routes while retaining query parameters; the
 Procurement and Request and Tracker roots open Analytics. Sourcing & Quotations is
-active. The former Purchase Orders, Purchasing and Delivery & Rejections groups
+active.
+
+The authenticated `/dashboard` Overview is an operational landing page with a
+welcome header, staff badges, permission-aware action cards and quick links. Its
+week/month/quarter/year selector drives a Procurement activity trend and snapshot:
+deliveries, items received, issued client quotations, rejection verdicts, new
+requests, items open beyond 30 days, request-to-delivery comparison and client
+demand. The browser calls a protected Next route; that route uses the shared
+refresh-aware server helper for Django data and degrades task, notification and
+approval counts independently. Procurement panels and links remain hidden without
+the matching backend-provided permissions.
+
+The former Purchase Orders, Purchasing and Delivery & Rejections groups
 are consolidated into **Purchasing**, with active Purchase Orders, Purchases,
 Waybills and Item Verdicts destinations. Finance Requests and Documents remain
 visible with under-development destinations. Item

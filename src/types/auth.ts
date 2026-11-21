@@ -20,7 +20,25 @@ export interface UserProfile {
   sex?: string;
   date_of_birth?: string | null;
   nationality?: string;
-  department?: string | null;
+  department?:
+    | {
+        id: string;
+        name: string;
+        code?: string;
+      }
+    | string
+    | null;
+}
+
+export function getDepartmentLabel(profile: UserProfile | null): string {
+  const department = profile?.department;
+
+  if (!department) return "";
+  if (typeof department === "string") return department;
+
+  return department.code
+    ? `${department.name} (${department.code})`
+    : department.name;
 }
 
 export interface CurrentUser {

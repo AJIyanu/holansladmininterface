@@ -18,6 +18,21 @@ export type AnalyticsResponse = {
     difference: number;
     percent_change: number;
   };
+  operational_trend: Array<{
+    date: string;
+    label: string;
+    delivered: number;
+    received: number;
+    quotations_issued: number;
+    rejected: number;
+  }>;
+  procurement_snapshot: {
+    new_requests_this_week: number;
+    aged_open_items: number;
+    received_items: number;
+    delivered_items: number;
+    delivery_ratio_percent: number;
+  };
   delivered_by_month: Array<{ month: string; count: number }>;
   received_by_client: Array<{
     client_id: string;
