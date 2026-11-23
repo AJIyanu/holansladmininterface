@@ -56,6 +56,7 @@
 // }
 
 import type { NextResponse } from "next/server";
+import { signedClientContext } from "@/lib/auth-client-context";
 
 export interface RefreshResponse {
   access: string;
@@ -67,6 +68,7 @@ const REFRESH_TOKEN_MAX_AGE = 60 * 60 * 24 * 7;
 
 export async function refreshAccessToken(
   refreshToken: string,
+  clientHeaders: Headers = new Headers(),
 ): Promise<RefreshResponse | null> {
   if (!refreshToken) {
     return null;
@@ -83,6 +85,7 @@ export async function refreshAccessToken(
       method: "POST",
       headers: {
         "Content-Type": "application/json",
+        ...signedClientContext(clientHeaders),
       },
       body: JSON.stringify({
         refresh: refreshToken,

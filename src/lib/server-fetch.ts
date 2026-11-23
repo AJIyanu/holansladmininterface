@@ -1,6 +1,7 @@
-import { cookies } from "next/headers";
+import { cookies, headers as incomingHeaders } from "next/headers";
 
 import { refreshAccessToken, type RefreshResponse } from "@/lib/auth-tokens";
+import { applySignedClientContext } from "@/lib/auth-client-context";
 
 type ServerFetchOptions = RequestInit & {
   auth?: boolean;
@@ -166,6 +167,7 @@ export async function serverFetch<T>(
   }
 
   const cookieStore = await cookies();
+  const clientHeaders = await incomingHeaders();
 
   const accessToken = cookieStore.get("access_token")?.value;
 
@@ -175,6 +177,7 @@ export async function serverFetch<T>(
 
   const makeRequest = async (token?: string): Promise<Response> => {
     const headers = buildHeaders(suppliedHeaders, auth ? token : undefined);
+    applySignedClientContext(headers, clientHeaders);
 
     if (shouldSetJsonContentType(requestOptions.body, headers)) {
       headers.set("Content-Type", "application/json");
@@ -220,7 +223,7 @@ export async function serverFetch<T>(
   /*
    * Refresh exactly once.
    */
-  const refreshedTokens = await refreshAccessToken(refreshToken);
+  const refreshedTokens = await refreshAccessToken(refreshToken, clientHeaders);
 
   if (!refreshedTokens?.access) {
     throw new ServerFetchError(

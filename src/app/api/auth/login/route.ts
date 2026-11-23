@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { setAuthCookies } from "@/lib/auth-tokens";
+import { signedClientContext } from "@/lib/auth-client-context";
 
 const API_BASE_URL = process.env.DJANGO_API_URL || "http://localhost:8000/api";
 
@@ -29,6 +30,7 @@ export async function POST(request: NextRequest) {
       headers: {
         "Content-Type": "application/json",
         "User-Agent": request.headers.get("user-agent") ?? "",
+        ...signedClientContext(request.headers),
       },
       body: JSON.stringify({ username: email, password }),
     });

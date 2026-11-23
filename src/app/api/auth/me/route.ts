@@ -1,7 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-
-// Cache duration in milliseconds (1 hour)
-const CACHE_DURATION = 60 * 60;
+import { signedClientContext } from "@/lib/auth-client-context";
 
 export async function GET(request: NextRequest) {
   const token = request.cookies.get("access_token")?.value;
@@ -18,12 +16,9 @@ export async function GET(request: NextRequest) {
       headers: {
         Authorization: `Bearer ${token}`,
         "X-Auth-Token": `Bearer ${token}`,
+        ...signedClientContext(request.headers),
       },
-
-      next: {
-        revalidate: CACHE_DURATION,
-        tags: [`user-${token.slice(-8)}`],
-      },
+      cache: "no-store",
     });
 
     if (!res.ok) {
@@ -35,10 +30,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(
       { user },
       {
-        headers: {
-          "Cache-Control": "private, max-age=3600, stale-while-revalidate=300",
-          Vary: "Cookie",
-        },
+        headers: { "Cache-Control": "private, no-store" },
       },
     );
   } catch (err: unknown) {

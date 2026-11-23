@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { signedClientContext } from "@/lib/auth-client-context";
 
 export async function POST(request: NextRequest) {
   const apiUrl = process.env.DJANGO_API_URL;
@@ -11,7 +12,10 @@ export async function POST(request: NextRequest) {
   try {
     const backend = await fetch(new URL("/account/mfa/resend/", apiUrl), {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        ...signedClientContext(request.headers),
+      },
       body: JSON.stringify(await request.json()),
       cache: "no-store",
     });

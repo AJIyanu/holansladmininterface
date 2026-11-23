@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-
-const API_BASE_URL = process.env.DJANGO_API_URL || "http://localhost:8000/api";
+import { refreshAccessToken, setAuthCookies } from "@/lib/auth-tokens";
 
 export async function POST(request: NextRequest) {
   try {
@@ -10,30 +9,17 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "No refresh token" }, { status: 401 });
     }
 
-    // Call Django refresh endpoint
-    const res = await fetch(`${API_BASE_URL}/token/refresh/`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ refresh: refreshToken }),
-    });
-
-    if (!res.ok) {
+    const data = await refreshAccessToken(refreshToken, request.headers);
+    if (!data) {
       return NextResponse.json({ error: "Refresh failed" }, { status: 401 });
     }
-
-    const data = await res.json();
 
     const response = NextResponse.json(
       { success: true, access: data.access },
       { status: 200 },
     );
 
-    response.cookies.set("access_token", data.access, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      maxAge: 60 * 60,
-      path: "/",
-    });
+    setAuthCookies(response, data);
 
     return response;
   } catch {

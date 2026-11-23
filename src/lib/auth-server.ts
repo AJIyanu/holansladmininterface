@@ -1,5 +1,6 @@
-import { cookies } from "next/headers";
+import { cookies, headers as incomingHeaders } from "next/headers";
 import type { CurrentUser } from "@/types/auth";
+import { signedClientContext } from "@/lib/auth-client-context";
 // import fetch from "node-fetch";
 
 // export const config = { runtime: "nodejs" };
@@ -15,6 +16,7 @@ import type { CurrentUser } from "@/types/auth";
 
 export async function getCurrentUser(): Promise<CurrentUser | null> {
   const cookieStore = await cookies();
+  const clientHeaders = await incomingHeaders();
 
   const accessToken = cookieStore.get("access_token")?.value;
 
@@ -28,6 +30,7 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
         Accept: "application/json",
         Authorization: `Bearer ${accessToken}`,
         "X-Auth-Token": `Bearer ${accessToken}`,
+        ...signedClientContext(clientHeaders),
       },
       cache: "no-store",
     });

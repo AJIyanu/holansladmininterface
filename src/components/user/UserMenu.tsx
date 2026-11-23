@@ -16,7 +16,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Bell, Settings, User } from "lucide-react";
+import { Bell, Settings, ShieldCheck, User } from "lucide-react";
 import LogoutButton from "./LogoutButton";
 
 interface UserMenuProps {
@@ -104,6 +104,13 @@ export function UserMenu({
                 <Settings className="h-4 w-4" />
                 Settings
               </a>
+              <a
+                href="/dashboard/account/security/sessions"
+                className="flex items-center gap-2 px-3 py-2 text-gray-700 hover:bg-gray-100 rounded-md transition-colors"
+              >
+                <ShieldCheck className="h-4 w-4" />
+                Devices and sessions
+              </a>
 
               <div className="border-t my-2"></div>
 
@@ -169,6 +176,15 @@ export function UserMenu({
         <DropdownMenuItem asChild>
           <a href={links.profile} className="flex items-center gap-2">
             <User className="h-4 w-4" /> Profile
+          </a>
+        </DropdownMenuItem>
+
+        <DropdownMenuItem asChild>
+          <a
+            href="/dashboard/account/security/sessions"
+            className="flex items-center gap-2"
+          >
+            <ShieldCheck className="h-4 w-4" /> Devices and sessions
           </a>
         </DropdownMenuItem>
 

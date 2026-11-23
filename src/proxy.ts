@@ -101,7 +101,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
    * 30 seconds of expiring.
    */
   if (refreshToken && isAccessTokenExpired(accessToken)) {
-    refreshedTokens = await refreshAccessToken(refreshToken);
+    refreshedTokens = await refreshAccessToken(refreshToken, request.headers);
 
     if (refreshedTokens?.access) {
       accessToken = refreshedTokens.access;

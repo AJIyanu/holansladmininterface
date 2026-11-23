@@ -5,8 +5,13 @@ import {
   setAccessTokenCookie,
   clearAuthCookies,
 } from "@/lib/auth-tokens";
+import { signedClientContext } from "@/lib/auth-client-context";
 
-async function createStaff(accessToken: string, payload: unknown) {
+async function createStaff(
+  accessToken: string,
+  payload: unknown,
+  clientHeaders: Headers,
+) {
   return fetch(`${process.env.DJANGO_API_URL}/account/profiles/`, {
     method: "POST",
     headers: {
@@ -14,6 +19,7 @@ async function createStaff(accessToken: string, payload: unknown) {
       Authorization: `Bearer ${accessToken}`,
       "X-Auth-Token": `Bearer ${accessToken}`,
       "User-Agent": "Mozilla/5.0 (VercelApp)",
+      ...signedClientContext(clientHeaders),
     },
     body: JSON.stringify(payload),
     cache: "no-store",
@@ -61,7 +67,7 @@ export async function POST(request: NextRequest) {
   }
 
   let djangoResponse = accessToken
-    ? await createStaff(accessToken, payload)
+    ? await createStaff(accessToken, payload, request.headers)
     : null;
 
   const shouldRefresh =
@@ -72,13 +78,17 @@ export async function POST(request: NextRequest) {
   let refreshedAccessToken: string | null = null;
 
   if (shouldRefresh && refreshToken) {
-    const refreshed = await refreshAccessToken(refreshToken);
+    const refreshed = await refreshAccessToken(refreshToken, request.headers);
 
     if (refreshed?.access) {
       refreshedAccessToken = refreshed.access;
       accessToken = refreshed.access;
 
-      djangoResponse = await createStaff(refreshed.access, payload);
+      djangoResponse = await createStaff(
+        refreshed.access,
+        payload,
+        request.headers,
+      );
     }
   }
 

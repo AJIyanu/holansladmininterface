@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
 import { refreshAccessToken, setAuthCookies } from "@/lib/auth-tokens";
+import { applySignedClientContext } from "@/lib/auth-client-context";
 
 type RouteContext = {
   params: Promise<{
@@ -19,13 +20,14 @@ function djangoDocumentUrl(documentId: string): URL {
   return new URL(`/crm/documents/${documentId}/download/`, apiUrl);
 }
 
-function authHeaders(token: string): Headers {
+function authHeaders(token: string, clientHeaders: Headers): Headers {
   const headers = new Headers();
 
   headers.set("Accept", "*/*");
   headers.set("Authorization", `Bearer ${token}`);
   headers.set("X-Auth-Token", `Bearer ${token}`);
   headers.set("User-Agent", "Mozilla/5.0 (VercelApp)");
+  applySignedClientContext(headers, clientHeaders);
 
   return headers;
 }
@@ -33,10 +35,11 @@ function authHeaders(token: string): Headers {
 async function fetchDocument(
   documentId: string,
   token: string,
+  clientHeaders: Headers,
 ): Promise<Response> {
   return fetch(djangoDocumentUrl(documentId), {
     method: "GET",
-    headers: authHeaders(token),
+    headers: authHeaders(token, clientHeaders),
     cache: "no-store",
   });
 }
@@ -93,7 +96,7 @@ function streamDjangoDocument(response: Response): NextResponse {
 }
 
 export async function GET(
-  _request: Request,
+  request: Request,
   context: RouteContext,
 ): Promise<NextResponse> {
   const { documentId } = await context.params;
@@ -114,13 +117,20 @@ export async function GET(
     );
   }
 
-  let response = await fetchDocument(documentId, accessToken);
+  let response = await fetchDocument(documentId, accessToken, request.headers);
 
   if (!response.ok && shouldAttemptRefresh(response) && refreshToken) {
-    const refreshedTokens = await refreshAccessToken(refreshToken);
+    const refreshedTokens = await refreshAccessToken(
+      refreshToken,
+      request.headers,
+    );
 
     if (refreshedTokens?.access) {
-      response = await fetchDocument(documentId, refreshedTokens.access);
+      response = await fetchDocument(
+        documentId,
+        refreshedTokens.access,
+        request.headers,
+      );
 
       if (response.ok) {
         const nextResponse = streamDjangoDocument(response);

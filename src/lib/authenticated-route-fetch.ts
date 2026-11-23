@@ -1,4 +1,4 @@
-import { cookies } from "next/headers";
+import { cookies, headers as incomingHeaders } from "next/headers";
 import { NextResponse } from "next/server";
 
 import {
@@ -6,6 +6,7 @@ import {
   refreshAccessToken,
   setAccessTokenCookie,
 } from "@/lib/auth-tokens";
+import { applySignedClientContext } from "@/lib/auth-client-context";
 
 type AuthenticatedFetchOptions = Omit<RequestInit, "headers"> & {
   headers?: HeadersInit;
@@ -40,10 +41,13 @@ async function makeRequest(
   path: string,
   accessToken: string,
   options: AuthenticatedFetchOptions,
+  clientHeaders: Headers,
 ): Promise<Response> {
+  const headers = createAuthHeaders(accessToken, options.headers);
+  applySignedClientContext(headers, clientHeaders);
   return fetch(`${process.env.DJANGO_API_URL}${path}`, {
     ...options,
-    headers: createAuthHeaders(accessToken, options.headers),
+    headers,
     cache: options.cache ?? "no-store",
   });
 }
@@ -72,6 +76,7 @@ export async function authenticatedRouteFetch(
   options: AuthenticatedFetchOptions = {},
 ): Promise<AuthenticatedFetchResult> {
   const cookieStore = await cookies();
+  const clientHeaders = await incomingHeaders();
 
   let accessToken = cookieStore.get("access_token")?.value;
 
@@ -94,14 +99,19 @@ export async function authenticatedRouteFetch(
   let djangoResponse: Response | null = null;
 
   if (accessToken) {
-    djangoResponse = await makeRequest(path, accessToken, options);
+    djangoResponse = await makeRequest(
+      path,
+      accessToken,
+      options,
+      clientHeaders,
+    );
   }
 
   const shouldRefresh =
     !djangoResponse || (await tokenHasExpired(djangoResponse));
 
   if (shouldRefresh && refreshToken) {
-    const refreshed = await refreshAccessToken(refreshToken);
+    const refreshed = await refreshAccessToken(refreshToken, clientHeaders);
 
     if (!refreshed?.access) {
       const errorResponse = NextResponse.json(
@@ -123,7 +133,12 @@ export async function authenticatedRouteFetch(
 
     accessToken = refreshed.access;
 
-    djangoResponse = await makeRequest(path, accessToken, options);
+    djangoResponse = await makeRequest(
+      path,
+      accessToken,
+      options,
+      clientHeaders,
+    );
 
     return {
       response: djangoResponse,

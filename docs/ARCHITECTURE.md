@@ -15,6 +15,13 @@ tokens. Preserve HTTP-only access_token/refresh_token cookies, both Authorizatio
 and X-Auth-Token headers in shared server helpers, and single refresh-and-retry.
 Do not add unnecessary loopback HTTP proxy calls for Server Actions/Components.
 
+Authentication routes and shared Django request helpers sign Vercel's requester
+IP/geolocation and user-agent context with the server-only
+`AUTH_CONTEXT_SIGNING_KEY`. Django accepts location/device context only after
+verifying that short-lived signature. Configure the same secret in Vercel and
+Render and never expose it through a `NEXT_PUBLIC_` variable. Users manage their
+own devices at `/dashboard/account/security/sessions`.
+
 Top-level "use server" files export async actions only. Keep initial state and
 ordinary runtime helpers in plain modules, and import actions directly.
 
