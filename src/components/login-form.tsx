@@ -39,6 +39,13 @@ type LoginFormData = z.infer<typeof loginSchema>;
 export function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [challenge, setChallenge] = useState<{
+    id: string;
+    emailHint: string;
+  } | null>(null);
+  const [otp, setOtp] = useState("");
+  const [verifying, setVerifying] = useState(false);
+  const [resending, setResending] = useState(false);
   const router = useRouter();
 
   const form = useForm<LoginFormData>({
@@ -62,6 +69,15 @@ export function LoginForm() {
       });
 
       const result = await response.json();
+
+      if (response.ok && result.mfa_required && result.challenge_id) {
+        setChallenge({
+          id: result.challenge_id,
+          emailHint: result.email_hint ?? data.email,
+        });
+        setOtp("");
+        return;
+      }
 
       if (result?.error?.reset_required) {
         toast.warning(
@@ -99,6 +115,39 @@ export function LoginForm() {
     }
   };
 
+  const verifyOtp = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!challenge || !/^\d{6}$/.test(otp)) {
+      setError("Enter the six-digit code sent to your email.");
+      return;
+    }
+    setVerifying(true);
+    setError(null);
+    try {
+      const response = await fetch("/api/auth/mfa/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ challenge_id: challenge.id, code: otp }),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        setError(
+          typeof result.error === "string"
+            ? result.error
+            : "The sign-in code is invalid or expired.",
+        );
+        return;
+      }
+      const searchParams = new URLSearchParams(window.location.search);
+      router.replace(getLoginRedirect(searchParams.get("redirect")));
+      router.refresh();
+    } catch {
+      setError("Network error. Please check your connection.");
+    } finally {
+      setVerifying(false);
+    }
+  };
+
   return (
     <Card className="w-full max-w-md mx-auto border-0 shadow-none bg-transparent">
       <CardContent className="p-6 space-y-6">
@@ -129,94 +178,167 @@ export function LoginForm() {
           )}
         </div>
 
-        {/* Login Form */}
-        <Form {...form}>
-          <form
-            method="post"
-            action="/api/auth/login"
-            onSubmit={form.handleSubmit(handleSubmit)}
-            className="space-y-4"
-          >
-            {/* Email Field */}
-            <FormField
-              control={form.control}
-              name="email"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="text-sm font-medium text-muted-foreground">
-                    Email
-                  </FormLabel>
-                  <FormControl>
-                    <Input
-                      type="email"
-                      className="w-full px-3 py-2 border border-border rounded-md focus:ring-2 focus:ring-accent focus:border-transparent"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            {/* Password Field */}
-            <FormField
-              control={form.control}
-              name="password"
-              render={({ field }) => (
-                <FormItem>
-                  <div className="flex justify-between items-center">
+        {challenge ? (
+          <form onSubmit={verifyOtp} className="space-y-4">
+            <p className="text-center text-sm text-muted-foreground">
+              Enter the six-digit code sent to {challenge.emailHint}.
+            </p>
+            <div className="space-y-2">
+              <label htmlFor="login-otp" className="text-sm font-medium">
+                Sign-in code
+              </label>
+              <Input
+                id="login-otp"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                value={otp}
+                onChange={(event) =>
+                  setOtp(event.target.value.replace(/\D/g, "").slice(0, 6))
+                }
+                className="text-center text-xl tracking-[0.4em]"
+                autoFocus
+              />
+            </div>
+            <Button
+              type="submit"
+              disabled={verifying || otp.length !== 6}
+              className="w-full bg-brand-navy text-brand-white hover:bg-brand-navy/90"
+            >
+              {verifying ? "Verifying..." : "Verify and sign in"}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full"
+              disabled={resending}
+              onClick={async () => {
+                setResending(true);
+                setError(null);
+                try {
+                  const response = await fetch("/api/auth/mfa/resend", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ challenge_id: challenge.id }),
+                  });
+                  if (response.ok) {
+                    toast.success("A new sign-in code has been sent.");
+                    setOtp("");
+                  } else {
+                    setError("A new code cannot be sent yet. Please wait.");
+                  }
+                } catch {
+                  setError("Network error. Please check your connection.");
+                } finally {
+                  setResending(false);
+                }
+              }}
+            >
+              {resending ? "Sending..." : "Send a new code"}
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              className="w-full"
+              onClick={() => {
+                setChallenge(null);
+                setOtp("");
+                setError(null);
+              }}
+            >
+              Use a different email
+            </Button>
+          </form>
+        ) : (
+          <Form {...form}>
+            <form
+              method="post"
+              action="/api/auth/login"
+              onSubmit={form.handleSubmit(handleSubmit)}
+              className="space-y-4"
+            >
+              {/* Email Field */}
+              <FormField
+                control={form.control}
+                name="email"
+                render={({ field }) => (
+                  <FormItem>
                     <FormLabel className="text-sm font-medium text-muted-foreground">
-                      Password
+                      Email
                     </FormLabel>
-                    {/* <button
+                    <FormControl>
+                      <Input
+                        type="email"
+                        className="w-full px-3 py-2 border border-border rounded-md focus:ring-2 focus:ring-accent focus:border-transparent"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              {/* Password Field */}
+              <FormField
+                control={form.control}
+                name="password"
+                render={({ field }) => (
+                  <FormItem>
+                    <div className="flex justify-between items-center">
+                      <FormLabel className="text-sm font-medium text-muted-foreground">
+                        Password
+                      </FormLabel>
+                      {/* <button
                       type="button"
                       className="text-sm text-accent hover:text-accent/80 transition-colors"
                     >
                       Forgot password?
                     </button> */}
-                    <div className="flex justify-end">
-                      <Link
-                        href="/forgot-password"
-                        className="text-sm font-medium text-[#0B4F8A] hover:underline"
-                      >
-                        Forgot password?
-                      </Link>
+                      <div className="flex justify-end">
+                        <Link
+                          href="/forgot-password"
+                          className="text-sm font-medium text-[#0B4F8A] hover:underline"
+                        >
+                          Forgot password?
+                        </Link>
+                      </div>
                     </div>
-                  </div>
-                  <FormControl>
-                    <div className="relative">
-                      <Input
-                        type={showPassword ? "text" : "password"}
-                        className="w-full px-3 py-2 pr-10 border border-border rounded-md focus:ring-2 focus:ring-accent focus:border-transparent"
-                        {...field}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-                      >
-                        {showPassword ? (
-                          <EyeOff size={16} />
-                        ) : (
-                          <Eye size={16} />
-                        )}
-                      </button>
-                    </div>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+                    <FormControl>
+                      <div className="relative">
+                        <Input
+                          type={showPassword ? "text" : "password"}
+                          className="w-full px-3 py-2 pr-10 border border-border rounded-md focus:ring-2 focus:ring-accent focus:border-transparent"
+                          {...field}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword(!showPassword)}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                        >
+                          {showPassword ? (
+                            <EyeOff size={16} />
+                          ) : (
+                            <Eye size={16} />
+                          )}
+                        </button>
+                      </div>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
-            <Button
-              type="submit"
-              disabled={form.formState.isSubmitting}
-              className="mt-6 w-full rounded-md bg-brand-navy px-4 py-2 font-medium text-brand-white hover:bg-brand-navy/90"
-            >
-              {form.formState.isSubmitting ? "Logging in..." : "Log in"}
-            </Button>
-          </form>
-        </Form>
+              <Button
+                type="submit"
+                disabled={form.formState.isSubmitting}
+                className="mt-6 w-full rounded-md bg-brand-navy px-4 py-2 font-medium text-brand-white hover:bg-brand-navy/90"
+              >
+                {form.formState.isSubmitting ? "Logging in..." : "Log in"}
+              </Button>
+            </form>
+          </Form>
+        )}
       </CardContent>
     </Card>
   );

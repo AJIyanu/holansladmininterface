@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { setAuthCookies } from "@/lib/auth-tokens";
 
 const API_BASE_URL = process.env.DJANGO_API_URL || "http://localhost:8000/api";
 
@@ -25,7 +26,10 @@ export async function POST(request: NextRequest) {
     // console.log("Attempting login with email:", email);
     const res = await fetch(`${API_BASE_URL}/token/`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "User-Agent": request.headers.get("user-agent") ?? "",
+      },
       body: JSON.stringify({ username: email, password }),
     });
 
@@ -57,19 +61,7 @@ export async function POST(request: NextRequest) {
       { status: 200 },
     );
 
-    // Set cookies directly
-    response.cookies.set("access_token", data.access, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      maxAge: 60 * 60 * 3,
-      path: "/",
-    });
-    response.cookies.set("refresh_token", data.refresh, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      maxAge: 60 * 60 * 24,
-      path: "/",
-    });
+    setAuthCookies(response, data);
 
     return response;
   } catch (err: unknown) {
