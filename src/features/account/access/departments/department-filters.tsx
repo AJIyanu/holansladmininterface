@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { RotateCcw, Search } from "lucide-react";
 import { useState } from "react";
@@ -116,13 +117,11 @@ export default function DepartmentFilters({
           </SelectContent>
         </Select>
 
-        <Button
-          type="button"
-          variant="ghost"
-          onClick={() => router.push(`${pathname}?page=1&page_size=10`)}
-        >
-          <RotateCcw className="size-4" />
-          Clear
+        <Button asChild variant="ghost">
+          <Link href={`${pathname}?page=1&page_size=10`}>
+            <RotateCcw className="size-4" />
+            Clear
+          </Link>
         </Button>
       </div>
     </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { RotateCcw, Search } from "lucide-react";
+import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 
@@ -88,12 +89,6 @@ export default function SecurityFilters({
   function submitSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     updateQuery({ search: search.trim() || undefined });
-  }
-
-  function clearFilters() {
-    router.push(
-      `${pathname}?range=month&page=1&page_size=20&ordering=-created_at`,
-    );
   }
 
   const eventOptions = kind === "login" ? loginEvents : auditEvents;
@@ -243,9 +238,13 @@ export default function SecurityFilters({
           </SelectContent>
         </Select>
 
-        <Button type="button" variant="ghost" onClick={clearFilters}>
-          <RotateCcw className="size-4" />
-          Clear filters
+        <Button asChild variant="ghost">
+          <Link
+            href={`${pathname}?range=month&page=1&page_size=20&ordering=-created_at`}
+          >
+            <RotateCcw className="size-4" />
+            Clear filters
+          </Link>
         </Button>
       </div>
     </div>

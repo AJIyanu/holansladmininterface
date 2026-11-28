@@ -1,9 +1,9 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import { PaginationLink } from "@/features/account/access/shared/pagination-link";
 
 interface StaffPaginationProps {
   count: number;
@@ -16,17 +16,17 @@ export default function StaffPagination({
   page,
   pageSize,
 }: StaffPaginationProps) {
-  const router = useRouter();
+  const searchParams = useSearchParams();
   const pathname = usePathname();
 
   const totalPages = Math.max(1, Math.ceil(count / pageSize));
 
-  function changePage(nextPage: number) {
-    const query = new URLSearchParams(window.location.search);
+  function pageHref(nextPage: number) {
+    const query = new URLSearchParams(searchParams.toString());
 
     query.set("page", String(nextPage));
 
-    router.push(`${pathname}?${query.toString()}`);
+    return `${pathname}?${query.toString()}`;
   }
 
   if (totalPages <= 1) {
@@ -40,25 +40,17 @@ export default function StaffPagination({
       </p>
 
       <div className="flex gap-2">
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={page <= 1}
-          onClick={() => changePage(page - 1)}
-        >
+        <PaginationLink href={page <= 1 ? undefined : pageHref(page - 1)}>
           <ChevronLeft className="size-4" />
           Previous
-        </Button>
+        </PaginationLink>
 
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={page >= totalPages}
-          onClick={() => changePage(page + 1)}
+        <PaginationLink
+          href={page >= totalPages ? undefined : pageHref(page + 1)}
         >
           Next
           <ChevronRight className="size-4" />
-        </Button>
+        </PaginationLink>
       </div>
     </div>
   );

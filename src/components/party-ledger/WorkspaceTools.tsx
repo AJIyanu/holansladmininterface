@@ -5,6 +5,7 @@ import {
   LedgerDatePicker,
 } from "@/components/ledger/FormControls";
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -374,14 +375,15 @@ export function WorkspaceTools({
         </div>
       )}
       {link && (
-        <a
+        <Link
           className="mt-3 block underline"
           target="_blank"
           rel="noopener noreferrer"
+          prefetch={false}
           href={link}
         >
           Open printable Reconciliation and Statement
-        </a>
+        </Link>
       )}
     </details>
   );

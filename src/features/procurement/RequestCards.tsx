@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -182,9 +183,11 @@ function ItemDialog({
               </dl>
             </section>
             <Button asChild>
-              <a href={`/dashboard/procurement/requesttracks/items/${item.id}`}>
+              <Link
+                href={`/dashboard/procurement/requesttracks/items/${item.id}`}
+              >
                 Open item tracker
-              </a>
+              </Link>
             </Button>
           </>
         )}

@@ -1,9 +1,9 @@
 "use client";
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 
-import { Button } from "@/components/ui/button";
+import { PaginationLink } from "@/features/account/access/shared/pagination-link";
 
 interface SecurityPaginationProps {
   count: number;
@@ -17,14 +17,13 @@ export default function SecurityPagination({
   pageSize,
 }: SecurityPaginationProps) {
   const pathname = usePathname();
-  const router = useRouter();
   const searchParams = useSearchParams();
   const totalPages = Math.max(1, Math.ceil(count / pageSize));
 
-  function goToPage(nextPage: number) {
+  function pageHref(nextPage: number) {
     const query = new URLSearchParams(searchParams.toString());
     query.set("page", String(nextPage));
-    router.push(`${pathname}?${query.toString()}`);
+    return `${pathname}?${query.toString()}`;
   }
 
   if (totalPages <= 1) {
@@ -38,27 +37,17 @@ export default function SecurityPagination({
       </p>
 
       <div className="flex gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={page <= 1}
-          onClick={() => goToPage(page - 1)}
-        >
+        <PaginationLink href={page <= 1 ? undefined : pageHref(page - 1)}>
           <ChevronLeft className="size-4" />
           Previous
-        </Button>
+        </PaginationLink>
 
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={page >= totalPages}
-          onClick={() => goToPage(page + 1)}
+        <PaginationLink
+          href={page >= totalPages ? undefined : pageHref(page + 1)}
         >
           Next
           <ChevronRight className="size-4" />
-        </Button>
+        </PaginationLink>
       </div>
     </div>
   );

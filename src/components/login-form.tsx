@@ -46,6 +46,7 @@ export function LoginForm() {
   const [otp, setOtp] = useState("");
   const [verifying, setVerifying] = useState(false);
   const [resending, setResending] = useState(false);
+  const [redirecting, setRedirecting] = useState(false);
   const router = useRouter();
 
   const form = useForm<LoginFormData>({
@@ -56,7 +57,18 @@ export function LoginForm() {
     },
   });
 
+  const finishSignIn = () => {
+    const searchParams = new URLSearchParams(window.location.search);
+    setRedirecting(true);
+    router.replace(getLoginRedirect(searchParams.get("redirect")));
+  };
+
+  const loggingIn = form.formState.isSubmitting || redirecting;
+  const signingInWithCode = verifying || redirecting;
+
   const handleSubmit = async (data: LoginFormData) => {
+    if (redirecting) return;
+
     try {
       setError(null);
 
@@ -94,12 +106,7 @@ export function LoginForm() {
       }
 
       if (response.ok && result.success) {
-        // Get redirect URL from query params or default to dashboard
-        const searchParams = new URLSearchParams(window.location.search);
-        const redirectTo = getLoginRedirect(searchParams.get("redirect"));
-
-        router.replace(redirectTo);
-        router.refresh();
+        finishSignIn();
       } else {
         const errorMessage =
           typeof result.error === "string"
@@ -117,6 +124,8 @@ export function LoginForm() {
 
   const verifyOtp = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (signingInWithCode || resending) return;
+
     if (!challenge || !/^\d{6}$/.test(otp)) {
       setError("Enter the six-digit code sent to your email.");
       return;
@@ -138,9 +147,7 @@ export function LoginForm() {
         );
         return;
       }
-      const searchParams = new URLSearchParams(window.location.search);
-      router.replace(getLoginRedirect(searchParams.get("redirect")));
-      router.refresh();
+      finishSignIn();
     } catch {
       setError("Network error. Please check your connection.");
     } finally {
@@ -179,7 +186,11 @@ export function LoginForm() {
         </div>
 
         {challenge ? (
-          <form onSubmit={verifyOtp} className="space-y-4">
+          <form
+            onSubmit={verifyOtp}
+            aria-busy={signingInWithCode}
+            className="space-y-4"
+          >
             <p className="text-center text-sm text-muted-foreground">
               Enter the six-digit code sent to {challenge.emailHint}.
             </p>
@@ -193,6 +204,7 @@ export function LoginForm() {
                 inputMode="numeric"
                 autoComplete="one-time-code"
                 maxLength={6}
+                disabled={signingInWithCode}
                 value={otp}
                 onChange={(event) =>
                   setOtp(event.target.value.replace(/\D/g, "").slice(0, 6))
@@ -203,16 +215,16 @@ export function LoginForm() {
             </div>
             <Button
               type="submit"
-              disabled={verifying || otp.length !== 6}
+              disabled={signingInWithCode || resending || otp.length !== 6}
               className="w-full bg-brand-navy text-brand-white hover:bg-brand-navy/90"
             >
-              {verifying ? "Verifying..." : "Verify and sign in"}
+              {signingInWithCode ? "Verifying..." : "Verify and sign in"}
             </Button>
             <Button
               type="button"
               variant="outline"
               className="w-full"
-              disabled={resending}
+              disabled={signingInWithCode || resending}
               onClick={async () => {
                 setResending(true);
                 setError(null);
@@ -241,6 +253,7 @@ export function LoginForm() {
               type="button"
               variant="ghost"
               className="w-full"
+              disabled={signingInWithCode || resending}
               onClick={() => {
                 setChallenge(null);
                 setOtp("");
@@ -256,6 +269,7 @@ export function LoginForm() {
               method="post"
               action="/api/auth/login"
               onSubmit={form.handleSubmit(handleSubmit)}
+              aria-busy={loggingIn}
               className="space-y-4"
             >
               {/* Email Field */}
@@ -331,10 +345,10 @@ export function LoginForm() {
 
               <Button
                 type="submit"
-                disabled={form.formState.isSubmitting}
+                disabled={loggingIn}
                 className="mt-6 w-full rounded-md bg-brand-navy px-4 py-2 font-medium text-brand-white hover:bg-brand-navy/90"
               >
-                {form.formState.isSubmitting ? "Logging in..." : "Log in"}
+                {loggingIn ? "Logging in..." : "Log in"}
               </Button>
             </form>
           </Form>

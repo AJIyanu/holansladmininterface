@@ -45,14 +45,15 @@ export async function StatementHistory({
       <ul className="my-3 space-y-2">
         {data.results.map((s) => (
           <li key={s.id}>
-            <a
+            <Link
               target="_blank"
               rel="noopener noreferrer"
+              prefetch={false}
               className="underline"
               href={`/statements/ledger/${s.id}`}
             >
               {s.date_from} – {s.date_to} · {s.currency}
-            </a>
+            </Link>
             <span className="ml-2 text-sm text-muted-foreground">
               {s.created_by_name} · {s.created_at.slice(0, 10)}
             </span>

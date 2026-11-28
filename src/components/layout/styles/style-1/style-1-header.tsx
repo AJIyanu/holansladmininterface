@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { useState } from "react";
 import { Menu, Search } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -24,10 +25,12 @@ interface StyleOneHeaderProps {
 }
 
 export default function StyleOneHeader({ navigation }: StyleOneHeaderProps) {
+  const [navigationOpen, setNavigationOpen] = useState(false);
+
   return (
     <header className="sticky top-0 z-30 h-20 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
       <div className="flex h-20 items-center gap-3 px-4 sm:px-6">
-        <Sheet>
+        <Sheet open={navigationOpen} onOpenChange={setNavigationOpen}>
           <SheetTrigger asChild>
             <Button
               variant="ghost"
@@ -56,7 +59,10 @@ export default function StyleOneHeader({ navigation }: StyleOneHeaderProps) {
             </SheetHeader>
 
             <div className="min-h-[calc(100vh-5rem)] p-4">
-              <StyleOneNavigation navigation={navigation} />
+              <StyleOneNavigation
+                navigation={navigation}
+                onNavigate={() => setNavigationOpen(false)}
+              />
             </div>
           </SheetContent>
         </Sheet>

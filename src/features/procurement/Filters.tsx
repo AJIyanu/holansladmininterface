@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -23,6 +24,7 @@ export function ProcurementFilters({
   clients: Option[];
 }) {
   const router = useRouter();
+  const filterPath = `/dashboard/procurement/requesttracks/${kind === "requests" ? "requests" : "items"}`;
   const [search, setSearch] = useState(initial.search || "");
   const [client, setClient] = useState(initial.client || "ALL");
   const [state, setState] = useState(
@@ -36,9 +38,7 @@ export function ProcurementFilters({
     if (state !== "ALL")
       query.set(kind === "requests" ? "received_via" : "status", state);
     query.set("ordering", ordering);
-    router.push(
-      `/dashboard/procurement/requesttracks/${kind === "requests" ? "requests" : "items"}?${query}`,
-    );
+    router.push(`${filterPath}?${query}`);
   }
   return (
     <div className="grid gap-3 rounded-2xl border bg-card p-4 sm:grid-cols-2 lg:grid-cols-5">
@@ -109,16 +109,8 @@ export function ProcurementFilters({
         <Button type="button" onClick={apply}>
           Apply filters
         </Button>
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() =>
-            router.push(
-              `/dashboard/procurement/requesttracks/${kind === "requests" ? "requests" : "items"}`,
-            )
-          }
-        >
-          Clear
+        <Button asChild variant="outline">
+          <Link href={filterPath}>Clear</Link>
         </Button>
       </div>
     </div>

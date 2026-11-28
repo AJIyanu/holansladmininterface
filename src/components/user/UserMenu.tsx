@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Bell, Settings, ShieldCheck, User } from "lucide-react";
+import Link from "next/link";
 import LogoutButton from "./LogoutButton";
 
 interface UserMenuProps {
@@ -89,38 +90,31 @@ export function UserMenu({
                 </div>
               )}
 
-              <a
+              <Link
                 href={links.profile}
                 className="flex items-center gap-2 px-3 py-2 text-gray-700 hover:bg-gray-100 rounded-md transition-colors"
               >
                 <User className="h-4 w-4" />
                 Profile
-              </a>
+              </Link>
 
-              <a
+              <Link
                 href={links.settings}
                 className="flex items-center gap-2 px-3 py-2 text-gray-700 hover:bg-gray-100 rounded-md transition-colors"
               >
                 <Settings className="h-4 w-4" />
                 Settings
-              </a>
-              <a
+              </Link>
+              <Link
                 href="/dashboard/account/security/sessions"
                 className="flex items-center gap-2 px-3 py-2 text-gray-700 hover:bg-gray-100 rounded-md transition-colors"
               >
                 <ShieldCheck className="h-4 w-4" />
                 Devices and sessions
-              </a>
+              </Link>
 
               <div className="border-t my-2"></div>
 
-              {/* <a
-                href={links.logout}
-                className="flex items-center gap-2 px-3 py-2 text-red-500 hover:bg-red-50 rounded-md transition-colors"
-              >
-                <LogOut className="h-4 w-4" />
-                Log out
-              </a> */}
               <LogoutButton />
             </div>
           </CollapsibleContent>
@@ -174,35 +168,29 @@ export function UserMenu({
         <DropdownMenuSeparator />
 
         <DropdownMenuItem asChild>
-          <a href={links.profile} className="flex items-center gap-2">
+          <Link href={links.profile} className="flex items-center gap-2">
             <User className="h-4 w-4" /> Profile
-          </a>
+          </Link>
         </DropdownMenuItem>
 
         <DropdownMenuItem asChild>
-          <a
+          <Link
             href="/dashboard/account/security/sessions"
             className="flex items-center gap-2"
           >
             <ShieldCheck className="h-4 w-4" /> Devices and sessions
-          </a>
+          </Link>
         </DropdownMenuItem>
 
         <DropdownMenuItem asChild>
-          <a href={links.settings} className="flex items-center gap-2">
+          <Link href={links.settings} className="flex items-center gap-2">
             <Settings className="h-4 w-4" /> Settings
-          </a>
+          </Link>
         </DropdownMenuItem>
 
         <DropdownMenuSeparator />
 
         <DropdownMenuItem asChild>
-          {/* <a
-            href={links.logout}
-            className="flex items-center gap-2 text-red-500"
-          >
-            <LogOut className="h-4 w-4" /> Log out
-          </a> */}
           <LogoutButton />
         </DropdownMenuItem>
       </DropdownMenuContent>

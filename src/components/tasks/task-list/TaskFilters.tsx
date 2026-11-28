@@ -4,7 +4,8 @@ import { FormEvent, useEffect, useState } from "react";
 
 import { RotateCcw, Search, SlidersHorizontal } from "lucide-react";
 
-import { usePathname, useRouter } from "next/navigation";
+import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,6 +27,7 @@ const EMPTY_VALUE = "ALL";
 export function TaskFilters({ initialValues }: TaskFiltersProps) {
   const router = useRouter();
   const pathname = usePathname();
+  const searchParams = useSearchParams();
 
   const [search, setSearch] = useState(initialValues.search ?? "");
 
@@ -83,8 +85,8 @@ export function TaskFilters({ initialValues }: TaskFiltersProps) {
     router.push(query ? `${pathname}?${query}` : pathname);
   }
 
-  function resetFilters() {
-    const params = new URLSearchParams(window.location.search);
+  function getResetHref() {
+    const params = new URLSearchParams(searchParams.toString());
 
     [
       "search",
@@ -98,7 +100,7 @@ export function TaskFilters({ initialValues }: TaskFiltersProps) {
 
     const query = params.toString();
 
-    router.push(query ? `${pathname}?${query}` : pathname);
+    return query ? `${pathname}?${query}` : pathname;
   }
 
   return (
@@ -220,14 +222,11 @@ export function TaskFilters({ initialValues }: TaskFiltersProps) {
       </div>
 
       <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        <Button
-          type="button"
-          variant="outline"
-          onClick={resetFilters}
-          className="w-full sm:w-auto"
-        >
-          <RotateCcw className="size-4" />
-          Reset
+        <Button asChild variant="outline" className="w-full sm:w-auto">
+          <Link href={getResetHref()}>
+            <RotateCcw className="size-4" />
+            Reset
+          </Link>
         </Button>
 
         <Button type="submit" className="w-full sm:w-auto">

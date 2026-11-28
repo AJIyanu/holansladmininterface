@@ -1,7 +1,9 @@
 "use client";
 
 import { Bell, CircleAlert, ListTodo } from "lucide-react";
+import Link from "next/link";
 
+import { getNotificationDestination } from "@/lib/notifications/notification-utils";
 import { cn } from "@/lib/utils";
 
 import type { DashboardNotification } from "@/types/notifications";
@@ -80,9 +82,9 @@ export function DashboardNotificationItem({
   const Icon = getNotificationIcon(notification);
 
   return (
-    <button
-      type="button"
-      onClick={() => onSelect(notification)}
+    <Link
+      href={getNotificationDestination(notification)}
+      onNavigate={() => onSelect(notification)}
       className={cn(
         "group relative flex w-full gap-3 border-b px-4 py-3 text-left transition-colors last:border-b-0",
         "hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
@@ -132,6 +134,6 @@ export function DashboardNotificationItem({
           </p>
         ) : null}
       </div>
-    </button>
+    </Link>
   );
 }

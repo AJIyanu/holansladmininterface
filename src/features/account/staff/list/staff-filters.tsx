@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { RotateCcw, Search, SlidersHorizontal } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -63,10 +64,6 @@ export default function StaffFilters({
     updateQuery({
       search: search.trim() || undefined,
     });
-  }
-
-  function clearFilters() {
-    router.push(`${pathname}?page=1&page_size=10`);
   }
 
   const hasFilters = Object.entries(values).some(
@@ -205,9 +202,11 @@ export default function StaffFilters({
         </Select>
 
         {hasFilters && (
-          <Button type="button" variant="ghost" onClick={clearFilters}>
-            <RotateCcw className="size-4" />
-            Clear filters
+          <Button asChild variant="ghost">
+            <Link href={`${pathname}?page=1&page_size=10`}>
+              <RotateCcw className="size-4" />
+              Clear filters
+            </Link>
           </Button>
         )}
       </div>

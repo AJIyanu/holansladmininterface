@@ -2,8 +2,6 @@
 
 import { useState } from "react";
 
-import { useRouter } from "next/navigation";
-
 import { Bell, CheckCheck, Loader2, RefreshCw } from "lucide-react";
 
 import { toast } from "sonner";
@@ -21,8 +19,6 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { useDashboardNotifications } from "@/hooks/use-dashboard-notifications";
-
-import { getNotificationDestination } from "@/lib/notifications/notification-utils";
 
 import { DashboardNotificationItem } from "../../dashboard/notifications/DashboardNotificationItem";
 
@@ -49,8 +45,6 @@ function NotificationLoadingState() {
 }
 
 export default function DashboardNotifications() {
-  const router = useRouter();
-
   const [open, setOpen] = useState(false);
 
   const [isMarkingAllRead, setIsMarkingAllRead] = useState(false);
@@ -77,12 +71,9 @@ export default function DashboardNotifications() {
   }
 
   function handleNotificationSelect(notification: DashboardNotification) {
-    const destination = getNotificationDestination(notification);
-
     const readRequest = markAsRead(notification);
 
     setOpen(false);
-    router.push(destination);
 
     void readRequest.catch((readError) => {
       toast.error(

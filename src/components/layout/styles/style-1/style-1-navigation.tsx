@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Loader2 } from "lucide-react";
 
 import {
   Collapsible,
@@ -25,6 +25,19 @@ interface StyleOneNavigationProps {
   navigation: NavigationSection[];
   collapsed?: boolean;
   onNavigate?: () => void;
+}
+
+function NavigationPending() {
+  const { pending } = useLinkStatus();
+
+  if (!pending) return null;
+
+  return (
+    <span role="status" className="ms-auto shrink-0">
+      <Loader2 aria-hidden="true" className="size-4 motion-safe:animate-spin" />
+      <span className="sr-only">Loading page…</span>
+    </span>
+  );
 }
 
 function isRouteActive(pathname: string, href?: string): boolean {
@@ -55,7 +68,7 @@ function NavigationLink({
   const link = (
     <Link
       href={item.href ?? "#"}
-      onClick={onNavigate}
+      onNavigate={onNavigate}
       className={cn(
         "flex h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors",
         active
@@ -100,7 +113,7 @@ function NavigationLink({
           asChild
           className="hover:bg-blue-900 hover:text-white py-2"
         >
-          <Link href={item.href ?? "#"} onClick={onNavigate}>
+          <Link href={item.href ?? "#"} onNavigate={onNavigate}>
             {item.title}
           </Link>
         </DropdownMenuItem>
@@ -157,11 +170,12 @@ function NavigationGroup({
               <DropdownMenuItem key={child.href} asChild>
                 <Link
                   href={child.href}
-                  onClick={onNavigate}
+                  onNavigate={onNavigate}
                   className="flex items-center gap-2 hover:bg-blue-900 hover:text-white py-2"
                 >
                   {ChildIcon && <ChildIcon className="size-4" />}
                   {child.title}
+                  <NavigationPending />
                 </Link>
               </DropdownMenuItem>
             );
@@ -197,7 +211,7 @@ function NavigationGroup({
             <Link
               key={child.href}
               href={child.href}
-              onClick={onNavigate}
+              onNavigate={onNavigate}
               className={cn(
                 "flex min-h-10 items-center gap-3 rounded-lg border-l border-white/20 px-3 text-sm transition-colors",
                 active
@@ -208,6 +222,7 @@ function NavigationGroup({
               {ChildIcon && <ChildIcon className="size-4 shrink-0" />}
 
               <span>{child.title}</span>
+              <NavigationPending />
             </Link>
           );
         })}

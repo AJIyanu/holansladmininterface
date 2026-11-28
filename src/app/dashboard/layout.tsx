@@ -1,17 +1,26 @@
+import { Suspense, type ReactNode } from "react";
+import { redirect } from "next/navigation";
+
 import { getCurrentUser } from "@/lib/auth-server";
 import UserProvider from "@/components/UserProvider";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 
-import { redirect } from "next/navigation";
+import DashboardLoading from "./loading";
 
-export default async function DashboardLayoutWrapper({
+export default function DashboardLayoutWrapper({
   children,
 }: {
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
-  // console.log("🔄 Layout rendering at", new Date().toISOString());
+  return (
+    <Suspense fallback={<DashboardLoading />}>
+      <AuthenticatedDashboard>{children}</AuthenticatedDashboard>
+    </Suspense>
+  );
+}
+
+async function AuthenticatedDashboard({ children }: { children: ReactNode }) {
   const user = await getCurrentUser();
-  // console.log("👤 User fetched:", user);
 
   if (!user) {
     redirect("/login");
