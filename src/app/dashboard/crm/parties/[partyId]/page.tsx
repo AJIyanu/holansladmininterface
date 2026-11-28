@@ -24,6 +24,7 @@ import { CrmPartyLifecyclePanel } from "@/components/crm/CrmPartyLifecyclePanel"
 import { CrmAffiliationsPanel } from "@/components/crm/CrmAffiliationsPanel";
 
 import { CrmPartyRelatedRecordsPanel } from "@/components/crm/CrmPartyRelatedRecordsPanel";
+import { CrmPartyDeleteControl } from "@/components/crm/CrmPartyDeleteControl";
 
 type PageProps = {
   params: Promise<{
@@ -58,6 +59,7 @@ export default async function PartyDetailPage({ params }: PageProps) {
   ]);
 
   const canEdit = hasPermission(user, CRM_PERMISSIONS.party.edit);
+  const canDelete = hasPermission(user, CRM_PERMISSIONS.party.delete);
 
   return (
     <section className="space-y-6">
@@ -70,15 +72,23 @@ export default async function PartyDetailPage({ params }: PageProps) {
           Back to Parties
         </Link>
 
-        {canEdit ? (
-          <Link
-            href={CRM_ROUTES.partyEdit(party.id)}
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#F46C0B] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#D95C06]"
-          >
-            <Edit className="h-4 w-4" />
-            Edit Party
-          </Link>
-        ) : null}
+        <div className="flex flex-wrap gap-2">
+          {canEdit ? (
+            <Link
+              href={CRM_ROUTES.partyEdit(party.id)}
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#F46C0B] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#D95C06]"
+            >
+              <Edit className="h-4 w-4" />
+              Edit Party
+            </Link>
+          ) : null}
+          {canDelete ? (
+            <CrmPartyDeleteControl
+              partyId={party.id}
+              displayName={party.display_name}
+            />
+          ) : null}
+        </div>
       </div>
 
       <header className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm sm:p-6">

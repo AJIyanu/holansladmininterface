@@ -248,6 +248,37 @@ export interface CrmPartyAffiliationListQuery {
   page_size?: number;
 }
 
+export interface CrmDeletionReference {
+  model: string;
+  field: string;
+  count: number;
+}
+
+export interface CrmPartyDeletionImpact {
+  party_id: UUID;
+  display_name: string;
+  cascade: CrmDeletionReference[];
+  set_null: CrmDeletionReference[];
+  affiliations: CrmDeletionReference[];
+  blockers: CrmDeletionReference[];
+  can_delete: boolean;
+  can_delete_with_affiliation_cleanup: boolean;
+  can_remove_affiliations: boolean;
+}
+
+export interface CrmPartyDeletionResult {
+  party_id: UUID;
+  display_name: string;
+  deleted_count: number;
+  deleted_models: Record<string, number>;
+  cascade: CrmDeletionReference[];
+  set_null: CrmDeletionReference[];
+  affiliation_cleanup: {
+    deleted_count: number;
+    deleted_models: Record<string, number>;
+  };
+}
+
 export interface CrmPartyListItem {
   id: UUID;
   display_name: string;

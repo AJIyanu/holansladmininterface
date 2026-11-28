@@ -8,6 +8,7 @@ import {
   createCrmAffiliation,
   createCrmParty,
   deleteCrmParty,
+  getCrmPartyDeletionImpact,
   updateCrmParty,
 } from "./api";
 import { getCrmErrorMessage } from "./errors";
@@ -675,4 +676,37 @@ export async function deleteCrmPartyAction(formData: FormData): Promise<void> {
 
   revalidatePath(CRM_ROUTES.parties);
   redirect(CRM_ROUTES.parties);
+}
+
+export async function previewCrmPartyDeletionAction(partyId: string) {
+  try {
+    return {
+      ok: true as const,
+      impact: await getCrmPartyDeletionImpact(partyId),
+    };
+  } catch (error) {
+    return {
+      ok: false as const,
+      message: getCrmErrorMessage(error),
+    };
+  }
+}
+
+export async function confirmCrmPartyDeletionAction(
+  partyId: string,
+  removeAffiliations: boolean,
+) {
+  try {
+    const result = await deleteCrmParty(partyId, removeAffiliations);
+    revalidatePath(CRM_ROUTES.parties);
+    revalidatePath(CRM_ROUTES.clients);
+    revalidatePath(CRM_ROUTES.suppliers);
+    revalidatePath(CRM_ROUTES.contacts);
+    return { ok: true as const, result };
+  } catch (error) {
+    return {
+      ok: false as const,
+      message: getCrmErrorMessage(error),
+    };
+  }
 }

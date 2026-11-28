@@ -22,6 +22,8 @@ import type {
   CrmPartyInteraction,
   CrmPartyListItem,
   CrmPartyListQuery,
+  CrmPartyDeletionImpact,
+  CrmPartyDeletionResult,
   CrmPartyWriteInput,
   CrmQuickSupplierInput,
   CrmSensitiveValueResponse,
@@ -105,10 +107,25 @@ export async function updateCrmParty(
   );
 }
 
-export async function deleteCrmParty(partyId: string): Promise<void> {
-  await serverFetch<null>(detailPath(CRM_API_PATHS.parties, partyId), {
-    method: "DELETE",
-  });
+export async function getCrmPartyDeletionImpact(
+  partyId: string,
+): Promise<CrmPartyDeletionImpact> {
+  return serverFetch<CrmPartyDeletionImpact>(
+    `${detailPath(CRM_API_PATHS.parties, partyId)}deletion-impact/`,
+  );
+}
+
+export async function deleteCrmParty(
+  partyId: string,
+  removeAffiliations = false,
+): Promise<CrmPartyDeletionResult> {
+  return serverFetch<CrmPartyDeletionResult>(
+    detailPath(CRM_API_PATHS.parties, partyId),
+    {
+      method: "DELETE",
+      body: JSON.stringify({ remove_affiliations: removeAffiliations }),
+    },
+  );
 }
 
 export async function quickCreateCrmSupplier(

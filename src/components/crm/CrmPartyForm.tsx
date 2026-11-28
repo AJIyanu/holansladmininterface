@@ -54,7 +54,13 @@ function SubmitButton({ mode }: { mode: "create" | "edit" }) {
       className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#F46C0B] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#D95C06] disabled:cursor-not-allowed disabled:bg-[#FDBA74]"
     >
       {status.pending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-      {mode === "create" ? "Create Party" : "Save Changes"}
+      {status.pending
+        ? mode === "create"
+          ? "Creating…"
+          : "Saving…"
+        : mode === "create"
+          ? "Create Party"
+          : "Save Changes"}
     </button>
   );
 }

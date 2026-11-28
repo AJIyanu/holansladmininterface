@@ -1,11 +1,10 @@
 import Link from "next/link";
 
-import { Edit, Plus, Search, Trash2 } from "lucide-react";
+import { Edit, Plus, Search } from "lucide-react";
 
 import { hasPermission } from "@/types/auth";
 import type { CurrentUser } from "@/types/auth";
 
-import { deleteCrmPartyAction } from "@/features/crm/actions";
 import { CRM_PERMISSIONS } from "@/features/crm/permissions";
 import { CRM_ROUTES } from "@/features/crm/routes";
 import { buildDashboardUrl } from "@/features/crm/search-params";
@@ -22,6 +21,8 @@ import {
   CrmStatusBadge,
   CrmVerificationBadge,
 } from "./CrmPartyBadges";
+import { CrmPartyDeleteControl } from "./CrmPartyDeleteControl";
+import { CrmPendingButton } from "./CrmPendingButton";
 
 interface CrmPartyDirectoryProps {
   title: string;
@@ -85,17 +86,11 @@ function PartyActions({
       ) : null}
 
       {canDelete ? (
-        <form action={deleteCrmPartyAction}>
-          <input type="hidden" name="party_id" value={party.id} />
-
-          <button
-            type="submit"
-            className="inline-flex items-center gap-1 rounded-lg border border-[#FECACA] px-3 py-2 text-xs font-semibold text-[#B91C1C] transition hover:bg-[#FEF2F2]"
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-            Delete
-          </button>
-        </form>
+        <CrmPartyDeleteControl
+          partyId={party.id}
+          displayName={party.display_name}
+          compact
+        />
       ) : null}
     </div>
   );
@@ -258,12 +253,13 @@ export function CrmPartyDirectory({
             <option value="TRADING_NAME">Trading name</option>
           </select>
 
-          <button
+          <CrmPendingButton
             type="submit"
+            pendingLabel="Filtering…"
             className="h-11 rounded-lg bg-[#0F4C81] px-4 text-sm font-semibold text-white transition hover:bg-[#0B3A63]"
           >
             Filter
-          </button>
+          </CrmPendingButton>
         </div>
       </form>
 

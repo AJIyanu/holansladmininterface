@@ -27,6 +27,7 @@ import {
 } from "@/features/crm/format";
 import { CRM_PERMISSIONS } from "@/features/crm/permissions";
 import { CRM_ROUTES } from "@/features/crm/routes";
+import { CrmPendingButton } from "./CrmPendingButton";
 
 import type {
   CrmContactRole,
@@ -332,13 +333,14 @@ function AffiliationCard({
             />
 
             <div className="flex flex-wrap justify-end gap-2 border-t border-[#E2E8F0] pt-4">
-              <button
+              <CrmPendingButton
                 type="submit"
+                pendingLabel="Saving…"
                 className="inline-flex items-center gap-2 rounded-lg bg-[#0F4C81] px-4 py-2 text-sm font-semibold text-white hover:bg-[#0B3A63]"
               >
                 <Save className="h-4 w-4" />
                 Save
-              </button>
+              </CrmPendingButton>
             </div>
           </form>
 
@@ -365,13 +367,14 @@ function AffiliationCard({
                 value={returnPartyId}
               />
 
-              <button
+              <CrmPendingButton
                 type="submit"
+                pendingLabel="Ending…"
                 className="inline-flex items-center gap-2 rounded-lg border border-[#FED7AA] px-4 py-2 text-sm font-semibold text-[#C2410C] hover:bg-[#FFF7ED]"
               >
                 <XCircle className="h-4 w-4" />
                 End affiliation
-              </button>
+              </CrmPendingButton>
             </form>
 
             {canDelete ? (
@@ -397,13 +400,14 @@ function AffiliationCard({
                   value={returnPartyId}
                 />
 
-                <button
+                <CrmPendingButton
                   type="submit"
+                  pendingLabel="Deleting…"
                   className="inline-flex items-center gap-2 rounded-lg border border-[#FECACA] px-4 py-2 text-sm font-semibold text-[#B91C1C] hover:bg-[#FEF2F2]"
                 >
                   <Trash2 className="h-4 w-4" />
                   Delete link
-                </button>
+                </CrmPendingButton>
               </form>
             ) : null}
           </div>
@@ -515,13 +519,14 @@ export function CrmAffiliationsPanel({
 
               <AffiliationFields contactRoles={contactRoles} />
 
-              <button
+              <CrmPendingButton
                 type="submit"
+                pendingLabel="Linking…"
                 className="inline-flex items-center gap-2 rounded-lg bg-[#F46C0B] px-4 py-2 text-sm font-semibold text-white hover:bg-[#D95C06]"
               >
                 <Plus className="h-4 w-4" />
                 Link person
-              </button>
+              </CrmPendingButton>
             </form>
           </details>
 
@@ -609,13 +614,14 @@ export function CrmAffiliationsPanel({
 
               <AffiliationFields contactRoles={contactRoles} />
 
-              <button
+              <CrmPendingButton
                 type="submit"
+                pendingLabel="Creating…"
                 className="inline-flex items-center gap-2 rounded-lg bg-[#F46C0B] px-4 py-2 text-sm font-semibold text-white hover:bg-[#D95C06]"
               >
                 <Plus className="h-4 w-4" />
                 Create and link person
-              </button>
+              </CrmPendingButton>
             </form>
           </details>
         </div>
@@ -656,13 +662,14 @@ export function CrmAffiliationsPanel({
 
             <AffiliationFields contactRoles={contactRoles} />
 
-            <button
+            <CrmPendingButton
               type="submit"
+              pendingLabel="Linking…"
               className="inline-flex items-center gap-2 rounded-lg bg-[#F46C0B] px-4 py-2 text-sm font-semibold text-white hover:bg-[#D95C06]"
             >
               <Plus className="h-4 w-4" />
               Link organisation
-            </button>
+            </CrmPendingButton>
           </form>
         </details>
       ) : null}

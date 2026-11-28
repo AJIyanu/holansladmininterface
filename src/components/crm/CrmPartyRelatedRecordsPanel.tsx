@@ -27,6 +27,7 @@ import type {
   CrmPartyDetail,
   CrmPartySource,
 } from "@/features/crm/types";
+import { CrmPendingButton } from "./CrmPendingButton";
 
 interface CrmPartyRelatedRecordsPanelProps {
   party: CrmPartyDetail;
@@ -46,25 +47,27 @@ function labelClass(): string {
 
 function SubmitButton({ children = "Save" }: { children?: React.ReactNode }) {
   return (
-    <button
+    <CrmPendingButton
       type="submit"
+      pendingLabel="Saving…"
       className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#0F4C81] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#0B3A63]"
     >
       <Save className="h-4 w-4" />
       {children}
-    </button>
+    </CrmPendingButton>
   );
 }
 
 function DeleteButton() {
   return (
-    <button
+    <CrmPendingButton
       type="submit"
+      pendingLabel="Deleting…"
       className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#FECACA] px-4 py-2 text-sm font-semibold text-[#B91C1C] transition hover:bg-[#FEF2F2]"
     >
       <Trash2 className="h-4 w-4" />
       Delete
-    </button>
+    </CrmPendingButton>
   );
 }
 
