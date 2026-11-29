@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
+import { PendingLink } from "@/components/ui/pending-link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -24,6 +24,7 @@ export function ProcurementFilters({
   clients: Option[];
 }) {
   const router = useRouter();
+  const [pending, startTransition] = useTransition();
   const filterPath = `/dashboard/procurement/requesttracks/${kind === "requests" ? "requests" : "items"}`;
   const [search, setSearch] = useState(initial.search || "");
   const [client, setClient] = useState(initial.client || "ALL");
@@ -38,7 +39,7 @@ export function ProcurementFilters({
     if (state !== "ALL")
       query.set(kind === "requests" ? "received_via" : "status", state);
     query.set("ordering", ordering);
-    router.push(`${filterPath}?${query}`);
+    startTransition(() => router.push(`${filterPath}?${query}`));
   }
   return (
     <div className="grid gap-3 rounded-2xl border bg-card p-4 sm:grid-cols-2 lg:grid-cols-5">
@@ -106,11 +107,16 @@ export function ProcurementFilters({
         </SelectContent>
       </Select>
       <div className="flex gap-2 lg:col-span-5">
-        <Button type="button" onClick={apply}>
-          Apply filters
+        <Button
+          type="button"
+          disabled={pending}
+          aria-busy={pending}
+          onClick={apply}
+        >
+          {pending ? "Applying filters…" : "Apply filters"}
         </Button>
         <Button asChild variant="outline">
-          <Link href={filterPath}>Clear</Link>
+          <PendingLink href={filterPath}>Clear</PendingLink>
         </Button>
       </div>
     </div>

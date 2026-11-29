@@ -19,6 +19,7 @@ function RevealSubmitButton() {
     <button
       type="submit"
       disabled={status.pending}
+      aria-busy={status.pending}
       className="inline-flex items-center gap-1 rounded-lg border border-[#FED7AA] px-3 py-2 text-xs font-semibold text-[#C2410C] transition hover:bg-[#FFF7ED] disabled:cursor-not-allowed disabled:opacity-60"
     >
       {status.pending ? (

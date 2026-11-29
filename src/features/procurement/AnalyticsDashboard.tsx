@@ -107,6 +107,7 @@ export function AnalyticsDashboard() {
   }
 
   function changeRange(next: AnalyticsRange) {
+    if (next === range) return;
     setLoading(true);
     setError(null);
     setData(null);
@@ -129,9 +130,18 @@ export function AnalyticsDashboard() {
               key={option.value}
               size="sm"
               variant={range === option.value ? "default" : "outline"}
+              aria-pressed={range === option.value}
+              aria-busy={loading && range === option.value}
+              disabled={loading && range === option.value}
               onClick={() => changeRange(option.value)}
             >
               {option.label}
+              {loading && range === option.value && (
+                <RefreshCw
+                  aria-hidden="true"
+                  className="size-4 motion-safe:animate-spin"
+                />
+              )}
             </Button>
           ))}
         </div>

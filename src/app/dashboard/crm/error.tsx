@@ -1,5 +1,7 @@
 "use client";
 
+import { useTransition } from "react";
+
 import { AlertTriangle, RotateCcw } from "lucide-react";
 
 interface CrmErrorPageProps {
@@ -10,6 +12,8 @@ interface CrmErrorPageProps {
 }
 
 export default function CrmErrorPage({ error, reset }: CrmErrorPageProps) {
+  const [pending, startTransition] = useTransition();
+
   return (
     <div className="flex min-h-[420px] items-center justify-center">
       <div className="w-full max-w-xl rounded-2xl border border-[#FECACA] bg-white p-6 text-center shadow-sm">
@@ -27,11 +31,13 @@ export default function CrmErrorPage({ error, reset }: CrmErrorPageProps) {
 
         <button
           type="button"
-          onClick={reset}
+          disabled={pending}
+          aria-busy={pending}
+          onClick={() => startTransition(reset)}
           className="mt-6 inline-flex items-center justify-center gap-2 rounded-lg bg-[#F46C0B] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#D95C06] focus:outline-none focus:ring-2 focus:ring-[#FDBA74] focus:ring-offset-2"
         >
           <RotateCcw className="h-4 w-4" />
-          Try again
+          {pending ? "Retrying…" : "Try again"}
         </button>
       </div>
     </div>

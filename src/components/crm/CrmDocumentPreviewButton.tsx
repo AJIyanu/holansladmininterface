@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
-import { Download, Eye, FileText, X } from "lucide-react";
+import { Download, Eye, FileText, Loader2, X } from "lucide-react";
 
 import {
   canBrowserPreviewDocument,
@@ -19,6 +20,9 @@ export function CrmDocumentPreviewButton({
   document,
 }: CrmDocumentPreviewButtonProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const [previewStatus, setPreviewStatus] = useState<
+    "loading" | "ready" | "error"
+  >("ready");
   const downloadUrl = `/api/crm/documents/${document.id}/download`;
   const canPreview = canBrowserPreviewDocument(document.mime_type);
 
@@ -26,7 +30,12 @@ export function CrmDocumentPreviewButton({
     <>
       <button
         type="button"
-        onClick={() => setIsOpen(true)}
+        disabled={isOpen}
+        aria-busy={isOpen && previewStatus === "loading"}
+        onClick={() => {
+          setPreviewStatus(canPreview ? "loading" : "ready");
+          setIsOpen(true);
+        }}
         className="inline-flex items-center gap-1 rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs font-semibold text-[#334155] hover:border-[#F46C0B] hover:text-[#F46C0B]"
       >
         <Eye className="h-3.5 w-3.5" />
@@ -65,17 +74,38 @@ export function CrmDocumentPreviewButton({
             </div>
 
             <div className="min-h-0 flex-1 overflow-auto p-4">
+              {previewStatus === "loading" && (
+                <p
+                  role="status"
+                  className="mb-3 flex items-center gap-2 text-sm text-muted-foreground"
+                >
+                  <Loader2
+                    aria-hidden="true"
+                    className="size-4 motion-safe:animate-spin"
+                  />
+                  Loading preview…
+                </p>
+              )}
+              {previewStatus === "error" && (
+                <p role="alert" className="mb-3 text-sm text-destructive">
+                  The preview could not be loaded.
+                </p>
+              )}
               {canPreview ? (
                 document.mime_type.startsWith("image/") ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={downloadUrl}
+                    onLoad={() => setPreviewStatus("ready")}
+                    onError={() => setPreviewStatus("error")}
                     alt={document.original_filename}
                     className="mx-auto max-h-[72vh] max-w-full rounded-xl object-contain"
                   />
                 ) : (
                   <iframe
                     src={downloadUrl}
+                    onLoad={() => setPreviewStatus("ready")}
+                    onError={() => setPreviewStatus("error")}
                     title={document.original_filename}
                     className="h-[72vh] w-full rounded-xl border border-[#E2E8F0]"
                   />
@@ -99,14 +129,15 @@ export function CrmDocumentPreviewButton({
             </div>
 
             <div className="flex justify-end border-t border-[#E2E8F0] p-4">
-              <a
+              <Link
+                prefetch={false}
                 href={downloadUrl}
                 download={document.original_filename}
                 className="inline-flex items-center gap-2 rounded-lg bg-[#0F4C81] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#0B3A63]"
               >
                 <Download className="h-4 w-4" />
                 Download
-              </a>
+              </Link>
             </div>
           </div>
         </div>

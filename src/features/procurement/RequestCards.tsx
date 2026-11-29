@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import {
   CalendarClock,
   ChevronRight,
@@ -9,7 +10,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
+import { PendingLink } from "@/components/ui/pending-link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -106,7 +107,8 @@ function ItemDialog({
               <ScrollArea className="w-full whitespace-nowrap rounded-xl">
                 <div className="flex gap-3 pb-3">
                   {item.images.map((image) => (
-                    <a
+                    <Link
+                      prefetch={false}
                       key={image.id}
                       href={`/api/procurement/item-images/${image.id}/download`}
                       target="_blank"
@@ -123,7 +125,7 @@ function ItemDialog({
                         <Download className="size-4" /> Download{" "}
                         {image.filename}
                       </span>
-                    </a>
+                    </Link>
                   ))}
                 </div>
                 <ScrollBar orientation="horizontal" />
@@ -183,11 +185,11 @@ function ItemDialog({
               </dl>
             </section>
             <Button asChild>
-              <Link
+              <PendingLink
                 href={`/dashboard/procurement/requesttracks/items/${item.id}`}
               >
                 Open item tracker
-              </Link>
+              </PendingLink>
             </Button>
           </>
         )}

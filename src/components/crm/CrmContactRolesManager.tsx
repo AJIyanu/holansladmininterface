@@ -1,3 +1,4 @@
+import { CrmPendingButton } from "./CrmPendingButton";
 import { Plus, Save, Trash2 } from "lucide-react";
 
 import { hasPermission } from "@/types/auth";
@@ -150,13 +151,13 @@ export function CrmContactRolesManager({
           </div>
 
           <div className="mt-5 flex justify-end border-t border-[#E2E8F0] pt-5">
-            <button
+            <CrmPendingButton
               type="submit"
               className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#F46C0B] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#D95C06]"
             >
               <Plus className="h-4 w-4" />
               Create role
-            </button>
+            </CrmPendingButton>
           </div>
         </form>
       ) : null}
@@ -231,13 +232,13 @@ export function CrmContactRolesManager({
                 </div>
 
                 <div className="flex flex-col gap-3 border-t border-[#E2E8F0] pt-4 sm:flex-row sm:justify-end">
-                  <button
+                  <CrmPendingButton
                     type="submit"
                     className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#0F4C81] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0B3A63]"
                   >
                     <Save className="h-4 w-4" />
                     Save changes
-                  </button>
+                  </CrmPendingButton>
                 </div>
               </form>
             ) : (
@@ -277,13 +278,13 @@ export function CrmContactRolesManager({
               >
                 <input type="hidden" name="contact_role_id" value={role.id} />
 
-                <button
+                <CrmPendingButton
                   type="submit"
                   className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#FECACA] px-4 py-2 text-sm font-semibold text-[#B91C1C] transition hover:bg-[#FEF2F2]"
                 >
                   <Trash2 className="h-4 w-4" />
                   Delete
-                </button>
+                </CrmPendingButton>
               </form>
             ) : null}
           </article>

@@ -1,9 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { format } from "date-fns";
 import Image from "next/image";
-import Link from "next/link";
+import { PendingLink } from "@/components/ui/pending-link";
 import { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -141,20 +142,20 @@ export function TrackerDetail({
                   </p>
                   {typeof activity.metadata?.quotation_id === "string" && (
                     <Button asChild variant="link" className="mt-2 h-auto p-0">
-                      <Link
+                      <PendingLink
                         href={`/dashboard/procurement/quotations/${activity.metadata.reference}`}
                       >
                         Open quotation
-                      </Link>
+                      </PendingLink>
                     </Button>
                   )}
                   {typeof activity.metadata?.quote_id === "string" && (
                     <Button asChild variant="link" className="mt-2 h-auto p-0">
-                      <Link
+                      <PendingLink
                         href={`/dashboard/procurement/supplier-quotations/${activity.metadata.quote_id}`}
                       >
                         Open supplier price
-                      </Link>
+                      </PendingLink>
                     </Button>
                   )}
                 </div>
@@ -284,7 +285,8 @@ function PictureManager({
                   key={picture.id}
                   className="overflow-hidden rounded-xl border"
                 >
-                  <a
+                  <Link
+                    prefetch={false}
                     href={`/api/procurement/item-images/${picture.id}/download`}
                     target="_blank"
                     className="relative block h-40 bg-muted"
@@ -296,19 +298,20 @@ function PictureManager({
                       unoptimized
                       className="object-cover"
                     />
-                  </a>
+                  </Link>
                   <div className="space-y-2 p-3">
                     <p className="truncate text-sm font-medium">
                       {picture.filename}
                     </p>
                     <div className="flex items-center justify-between gap-2">
                       <Button asChild variant="ghost" size="sm">
-                        <a
+                        <Link
+                          prefetch={false}
                           href={`/api/procurement/item-images/${picture.id}/download`}
                           target="_blank"
                         >
                           <Download className="size-4" /> Download
-                        </a>
+                        </Link>
                       </Button>
                       {canDelete && (
                         <label className="flex items-center gap-2 text-sm">
@@ -371,7 +374,12 @@ function PictureManager({
           {canDelete &&
             selected.length > 0 &&
             (confirmingDelete ? (
-              <Button variant="destructive" disabled={pending} onClick={remove}>
+              <Button
+                variant="destructive"
+                disabled={pending}
+                aria-busy={pending}
+                onClick={remove}
+              >
                 {pending ? "Removing…" : "Confirm removal"}
               </Button>
             ) : (
@@ -383,7 +391,7 @@ function PictureManager({
               </Button>
             ))}
           {canAdd && files.length > 0 && !confirmingDelete && (
-            <Button disabled={pending} onClick={upload}>
+            <Button disabled={pending} aria-busy={pending} onClick={upload}>
               {pending ? "Uploading…" : "Add pictures"}
             </Button>
           )}
@@ -482,7 +490,11 @@ function EditItemDialog({ item }: { item: Detail }) {
               <Button variant="outline" onClick={() => setReviewing(false)}>
                 Edit
               </Button>
-              <Button disabled={pending || changes.length === 0} onClick={save}>
+              <Button
+                disabled={pending || changes.length === 0}
+                aria-busy={pending}
+                onClick={save}
+              >
                 {pending ? "Saving…" : "Confirm changes"}
               </Button>
             </DialogFooter>
@@ -806,6 +818,7 @@ function ActivityDialog({ item }: { item: Detail }) {
             disabled={
               pending || (!description.trim() && category === "COMMENT")
             }
+            aria-busy={pending}
             onClick={save}
           >
             {pending ? "Saving…" : "Save activity"}
@@ -882,7 +895,11 @@ function StatusDialog({ item }: { item: Detail }) {
           <Button variant="outline" onClick={() => setOpen(false)}>
             Cancel
           </Button>
-          <Button disabled={pending || reason.trim().length < 2} onClick={save}>
+          <Button
+            disabled={pending || reason.trim().length < 2}
+            aria-busy={pending}
+            onClick={save}
+          >
             {pending ? "Saving…" : "Confirm status"}
           </Button>
         </DialogFooter>

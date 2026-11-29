@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PendingLink } from "@/components/ui/pending-link";
 import { notFound, redirect } from "next/navigation";
 import { ArrowLeft, BarChart3 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -500,7 +500,7 @@ function Pagination({ count, search }: { count: number; search: Search }) {
           disabled={current <= 1}
         >
           {current > 1 ? (
-            <Link href={href(current - 1)}>Previous</Link>
+            <PendingLink href={href(current - 1)}>Previous</PendingLink>
           ) : (
             <span>Previous</span>
           )}
@@ -512,7 +512,7 @@ function Pagination({ count, search }: { count: number; search: Search }) {
           disabled={current >= pages}
         >
           {current < pages ? (
-            <Link href={href(current + 1)}>Next</Link>
+            <PendingLink href={href(current + 1)}>Next</PendingLink>
           ) : (
             <span>Next</span>
           )}
@@ -537,9 +537,9 @@ function UnderDevelopment({ title }: { title: string }) {
           redesigned in order after its business rules are approved.
         </p>
         <Button asChild variant="outline" className="mt-8">
-          <Link href="/dashboard/procurement/requesttracks/requests">
+          <PendingLink href="/dashboard/procurement/requesttracks/requests">
             <ArrowLeft className="size-4" /> Return to item requests
-          </Link>
+          </PendingLink>
         </Button>
       </section>
     </main>

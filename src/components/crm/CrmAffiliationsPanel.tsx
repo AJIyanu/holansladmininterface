@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PendingLink } from "@/components/ui/pending-link";
 import {
   Building2,
   Plus,
@@ -249,21 +249,21 @@ function AffiliationCard({
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <Link
+            <PendingLink
               href={CRM_ROUTES.partyDetail(affiliation.person)}
               className="font-semibold text-[#0F172A] hover:text-[#F46C0B]"
             >
               {affiliation.person_name}
-            </Link>
+            </PendingLink>
 
             <span className="text-sm text-[#64748B]">↔</span>
 
-            <Link
+            <PendingLink
               href={CRM_ROUTES.partyDetail(affiliation.organisation)}
               className="font-semibold text-[#0F4C81] hover:text-[#F46C0B]"
             >
               {affiliation.organisation_name}
-            </Link>
+            </PendingLink>
           </div>
 
           <p className="mt-2 text-sm text-[#475569]">

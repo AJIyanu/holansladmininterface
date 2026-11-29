@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PendingLink } from "@/components/ui/pending-link";
 
 import {
   Activity,
@@ -60,7 +60,7 @@ export default async function CrmOverviewPage() {
           const Icon = pageIcons[page.title as keyof typeof pageIcons] ?? Users;
 
           return (
-            <Link
+            <PendingLink
               key={page.href}
               href={page.href}
               className="group rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-[#FDBA74] hover:shadow-md"
@@ -76,7 +76,7 @@ export default async function CrmOverviewPage() {
               <p className="mt-2 text-sm leading-6 text-[#64748B]">
                 {page.description}
               </p>
-            </Link>
+            </PendingLink>
           );
         })}
       </div>

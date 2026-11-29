@@ -1,8 +1,8 @@
 "use client";
 
-import Link, { useLinkStatus } from "next/link";
+import { PendingLink } from "@/components/ui/pending-link";
 import { usePathname } from "next/navigation";
-import { ChevronDown, Loader2 } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 
 import {
   Collapsible,
@@ -25,19 +25,6 @@ interface StyleOneNavigationProps {
   navigation: NavigationSection[];
   collapsed?: boolean;
   onNavigate?: () => void;
-}
-
-function NavigationPending() {
-  const { pending } = useLinkStatus();
-
-  if (!pending) return null;
-
-  return (
-    <span role="status" className="ms-auto shrink-0">
-      <Loader2 aria-hidden="true" className="size-4 motion-safe:animate-spin" />
-      <span className="sr-only">Loading page…</span>
-    </span>
-  );
 }
 
 function isRouteActive(pathname: string, href?: string): boolean {
@@ -66,7 +53,7 @@ function NavigationLink({
   const active = isRouteActive(pathname, item.href);
 
   const link = (
-    <Link
+    <PendingLink
       href={item.href ?? "#"}
       onNavigate={onNavigate}
       className={cn(
@@ -80,7 +67,7 @@ function NavigationLink({
       <Icon className="size-5 shrink-0" />
 
       {!collapsed && <span className="truncate">{item.title}</span>}
-    </Link>
+    </PendingLink>
   );
 
   if (!collapsed) {
@@ -113,9 +100,9 @@ function NavigationLink({
           asChild
           className="hover:bg-blue-900 hover:text-white py-2"
         >
-          <Link href={item.href ?? "#"} onNavigate={onNavigate}>
+          <PendingLink href={item.href ?? "#"} onNavigate={onNavigate}>
             {item.title}
-          </Link>
+          </PendingLink>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -168,15 +155,14 @@ function NavigationGroup({
 
             return (
               <DropdownMenuItem key={child.href} asChild>
-                <Link
+                <PendingLink
                   href={child.href}
                   onNavigate={onNavigate}
                   className="flex items-center gap-2 hover:bg-blue-900 hover:text-white py-2"
                 >
                   {ChildIcon && <ChildIcon className="size-4" />}
                   {child.title}
-                  <NavigationPending />
-                </Link>
+                </PendingLink>
               </DropdownMenuItem>
             );
           })}
@@ -208,7 +194,7 @@ function NavigationGroup({
           const active = isRouteActive(pathname, child.href);
 
           return (
-            <Link
+            <PendingLink
               key={child.href}
               href={child.href}
               onNavigate={onNavigate}
@@ -222,8 +208,7 @@ function NavigationGroup({
               {ChildIcon && <ChildIcon className="size-4 shrink-0" />}
 
               <span>{child.title}</span>
-              <NavigationPending />
-            </Link>
+            </PendingLink>
           );
         })}
       </CollapsibleContent>

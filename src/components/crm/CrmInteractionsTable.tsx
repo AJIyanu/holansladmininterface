@@ -1,4 +1,6 @@
-import Link from "next/link";
+import { CrmPendingButton } from "./CrmPendingButton";
+import { CrmFilterForm } from "./CrmFilterForm";
+import { PendingLink } from "@/components/ui/pending-link";
 
 import { CalendarClock, MessageSquare } from "lucide-react";
 
@@ -71,17 +73,17 @@ export function CrmInteractionsTable({
         </p>
 
         {canCreate ? (
-          <Link
+          <PendingLink
             href={CRM_ROUTES.newInteraction}
             className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#F46C0B] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#D95C06]"
           >
             <Plus className="h-4 w-4" />
             Log interaction
-          </Link>
+          </PendingLink>
         ) : null}
       </header>
 
-      <form
+      <CrmFilterForm
         action={CRM_ROUTES.interactions}
         className="rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-sm"
       >
@@ -108,14 +110,15 @@ export function CrmInteractionsTable({
             <option value="OTHER">Other</option>
           </select>
 
-          <button
+          <CrmPendingButton
             type="submit"
+            pendingLabel="Filtering…"
             className="h-11 rounded-lg bg-[#0F4C81] px-4 text-sm font-semibold text-white transition hover:bg-[#0B3A63]"
           >
             Filter
-          </button>
+          </CrmPendingButton>
         </div>
-      </form>
+      </CrmFilterForm>
 
       <div className="grid gap-4">
         {data.results.map((interaction) => (
@@ -162,12 +165,12 @@ export function CrmInteractionsTable({
             </div>
 
             <div className="mt-4 flex flex-wrap gap-3 border-t border-[#E2E8F0] pt-4 text-sm">
-              <Link
+              <PendingLink
                 href={CRM_ROUTES.partyDetail(interaction.party)}
                 className="font-semibold text-[#0F4C81] hover:text-[#F46C0B]"
               >
                 {interaction.party_name}
-              </Link>
+              </PendingLink>
 
               {interaction.contact_name ? (
                 <span className="text-[#64748B]">
@@ -194,7 +197,7 @@ export function CrmInteractionsTable({
         </p>
 
         <div className="flex gap-2">
-          <Link
+          <PendingLink
             href={pageUrl(query, Math.max(1, currentPage - 1))}
             aria-disabled={currentPage <= 1}
             className={`rounded-lg border px-3 py-2 font-semibold ${
@@ -204,9 +207,9 @@ export function CrmInteractionsTable({
             }`}
           >
             Previous
-          </Link>
+          </PendingLink>
 
-          <Link
+          <PendingLink
             href={pageUrl(query, Math.min(totalPages, currentPage + 1))}
             aria-disabled={currentPage >= totalPages}
             className={`rounded-lg border px-3 py-2 font-semibold ${
@@ -216,7 +219,7 @@ export function CrmInteractionsTable({
             }`}
           >
             Next
-          </Link>
+          </PendingLink>
         </div>
       </div>
     </section>

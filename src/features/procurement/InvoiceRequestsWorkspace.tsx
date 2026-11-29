@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Download, Mail, Receipt } from "lucide-react";
@@ -100,21 +101,23 @@ export function InvoiceRequestsWorkspace({
               {row.status === "APPROVED" && (
                 <div className="mt-4 flex flex-wrap gap-2">
                   <Button variant="outline" asChild>
-                    <a
+                    <Link
+                      prefetch={false}
                       href={`/api/procurement/invoice-requests/${row.id}/pdf`}
                       target="_blank"
                       rel="noreferrer"
                     >
                       View {row.invoice_reference}
-                    </a>
+                    </Link>
                   </Button>
                   <Button variant="outline" asChild>
-                    <a
+                    <Link
+                      prefetch={false}
                       href={`/api/procurement/invoice-requests/${row.id}/pdf`}
                       download={`${row.invoice_reference}.pdf`}
                     >
                       <Download className="size-4" /> PDF
-                    </a>
+                    </Link>
                   </Button>
                   <EmailDialog request={row} />
                 </div>
@@ -175,8 +178,8 @@ function RequestDialog({ item }: { item: InvoiceRequestEligible }) {
               <Button variant="outline" onClick={() => setReview(false)}>
                 Edit
               </Button>
-              <Button disabled={pending} onClick={save}>
-                Confirm request
+              <Button disabled={pending} aria-busy={pending} onClick={save}>
+                {pending ? "Creating request…" : "Confirm request"}
               </Button>
             </DialogFooter>
           </div>
@@ -235,6 +238,7 @@ function EmailDialog({ request }: { request: InvoiceRequest }) {
         <DialogFooter>
           <Button
             disabled={pending || !email}
+            aria-busy={pending}
             onClick={() =>
               start(async () => {
                 const r = await emailInvoiceRequest({
@@ -251,7 +255,7 @@ function EmailDialog({ request }: { request: InvoiceRequest }) {
               })
             }
           >
-            Send invoice
+            {pending ? "Sending…" : "Send invoice"}
           </Button>
         </DialogFooter>
       </DialogContent>

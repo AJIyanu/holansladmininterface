@@ -43,6 +43,7 @@ function SubmitButton() {
     <button
       type="submit"
       disabled={status.pending}
+      aria-busy={status.pending}
       className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#F46C0B] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#D95C06] disabled:cursor-not-allowed disabled:bg-[#FDBA74]"
     >
       {status.pending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}

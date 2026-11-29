@@ -66,6 +66,7 @@ export function CrmPartyDeleteControl({
   const [pending, startTransition] = useTransition();
 
   function openPreview() {
+    if (pending) return;
     setOpen(true);
     setError("");
     setImpact(null);
@@ -81,14 +82,14 @@ export function CrmPartyDeleteControl({
   const unresolvedAffiliations = Boolean(impact?.affiliations.length);
   const canConfirm = Boolean(
     impact &&
-      !impact.blockers.length &&
-      (!unresolvedAffiliations ||
-        (impact.can_remove_affiliations && removeAffiliations)) &&
-      confirmation === displayName,
+    !impact.blockers.length &&
+    (!unresolvedAffiliations ||
+      (impact.can_remove_affiliations && removeAffiliations)) &&
+    confirmation === displayName,
   );
 
   function confirmDelete() {
-    if (!canConfirm) return;
+    if (!canConfirm || pending) return;
     setError("");
     startTransition(async () => {
       const response = await confirmCrmPartyDeletionAction(
@@ -103,8 +104,10 @@ export function CrmPartyDeleteControl({
         `${displayName} deleted; ${response.result.deleted_count} database record(s) affected.`,
       );
       setOpen(false);
-      router.push(CRM_ROUTES.parties);
-      router.refresh();
+      startTransition(() => {
+        router.push(CRM_ROUTES.parties);
+        router.refresh();
+      });
     });
   }
 
@@ -113,19 +116,20 @@ export function CrmPartyDeleteControl({
       <button
         type="button"
         onClick={openPreview}
-        disabled={pending && open}
+        disabled={pending}
+        aria-busy={pending}
         className={
           compact
             ? "inline-flex items-center gap-1 rounded-lg border border-destructive/30 px-3 py-2 text-xs font-semibold text-destructive transition hover:bg-destructive/10 disabled:opacity-60"
             : "inline-flex items-center gap-2 rounded-lg border border-destructive/30 px-4 py-2 text-sm font-semibold text-destructive transition hover:bg-destructive/10 disabled:opacity-60"
         }
       >
-        {pending && open ? (
+        {pending ? (
           <Loader2 className="h-4 w-4 animate-spin" />
         ) : (
           <Trash2 className="h-4 w-4" />
         )}
-        {pending && open ? "Checking…" : "Delete Party"}
+        {pending ? (impact ? "Deleting…" : "Checking…") : "Delete Party"}
       </button>
 
       <AlertDialog
@@ -134,7 +138,9 @@ export function CrmPartyDeleteControl({
       >
         <AlertDialogContent className="max-h-[85vh] overflow-y-auto">
           <AlertDialogHeader>
-            <AlertDialogTitle>Confirm permanent Party deletion</AlertDialogTitle>
+            <AlertDialogTitle>
+              Confirm permanent Party deletion
+            </AlertDialogTitle>
             <AlertDialogDescription>
               Review every known database effect before deleting {displayName}.
               Protected business and historical records cannot be force-deleted.
@@ -143,7 +149,8 @@ export function CrmPartyDeleteControl({
 
           {pending && !impact ? (
             <div className="flex items-center gap-2 py-6 text-sm text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" /> Inspecting relationships…
+              <Loader2 className="h-4 w-4 animate-spin" /> Inspecting
+              relationships…
             </div>
           ) : null}
 
@@ -167,7 +174,10 @@ export function CrmPartyDeleteControl({
                 title="Affiliations requiring explicit cleanup"
                 items={impact.affiliations}
               />
-              <ReferenceList title="Protected blockers" items={impact.blockers} />
+              <ReferenceList
+                title="Protected blockers"
+                items={impact.blockers}
+              />
 
               {impact.blockers.length ? (
                 <p className="flex gap-2 rounded-lg border border-warning-border bg-warning-surface p-3 text-sm text-warning-content">
@@ -222,6 +232,7 @@ export function CrmPartyDeleteControl({
               type="button"
               onClick={confirmDelete}
               disabled={!canConfirm || pending}
+              aria-busy={pending}
               className="inline-flex items-center justify-center gap-2 rounded-md bg-destructive px-4 py-2 text-sm font-semibold text-destructive-foreground disabled:cursor-not-allowed disabled:opacity-50"
             >
               {pending && impact ? (

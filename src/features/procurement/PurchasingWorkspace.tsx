@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 
 import { Download, Plus, Printer } from "lucide-react";
@@ -151,9 +152,13 @@ function RecordCard({
           {canChangePoStatus && <PoStatusDialog order={row} />}
           {row.has_attachment && (
             <Button size="sm" variant="outline" asChild>
-              <a href={`/api/procurement/purchase-orders/${row.id}/attachment`}>
+              <Link
+                prefetch={false}
+                download
+                href={`/api/procurement/purchase-orders/${row.id}/attachment`}
+              >
                 <Download className="size-4" /> PO document
-              </a>
+              </Link>
             </Button>
           )}
         </CardContent>
@@ -225,17 +230,22 @@ function RecordCard({
           {row.document_available && (
             <div className="flex flex-wrap gap-2">
               <Button size="sm" variant="outline" asChild>
-                <a href={`/api/procurement/waybills/${row.reference}/download`}>
+                <Link
+                  prefetch={false}
+                  download
+                  href={`/api/procurement/waybills/${row.reference}/download`}
+                >
                   <Download className="size-4" /> PDF
-                </a>
+                </Link>
               </Button>
               <Button size="sm" variant="outline" asChild>
-                <a
+                <Link
+                  prefetch={false}
                   target="_blank"
                   href={`/api/procurement/waybills/${row.reference}/print`}
                 >
                   <Printer className="size-4" /> Print
-                </a>
+                </Link>
               </Button>
             </div>
           )}
@@ -310,6 +320,7 @@ function PoStatusDialog({ order }: { order: PurchaseOrder }) {
         <DialogFooter>
           <Button
             disabled={pending || status === order.status}
+            aria-busy={pending}
             onClick={() =>
               startTransition(async () => {
                 const result = await changePurchaseOrderStatus({
@@ -326,7 +337,7 @@ function PoStatusDialog({ order }: { order: PurchaseOrder }) {
               })
             }
           >
-            Save status
+            {pending ? "Saving…" : "Save status"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -374,6 +385,7 @@ function PurchaseItemStatusDialog({
         <DialogFooter>
           <Button
             disabled={pending || status === line.status}
+            aria-busy={pending}
             onClick={() =>
               startTransition(async () => {
                 const result = await changePurchaseItemStatus({
@@ -391,7 +403,7 @@ function PurchaseItemStatusDialog({
               })
             }
           >
-            Save status
+            {pending ? "Saving…" : "Save status"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -896,7 +908,7 @@ function CreateRecordDialog(props: Props) {
             </Button>
           )}
           {review ? (
-            <Button disabled={pending} onClick={submit}>
+            <Button disabled={pending} aria-busy={pending} onClick={submit}>
               {pending ? "Saving…" : "Confirm and save"}
             </Button>
           ) : (

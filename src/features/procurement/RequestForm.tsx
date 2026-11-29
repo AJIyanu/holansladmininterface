@@ -244,7 +244,7 @@ export function RequestForm({
               <Button variant="outline" onClick={() => setReviewing(false)}>
                 Edit request
               </Button>
-              <Button disabled={pending} onClick={submit}>
+              <Button disabled={pending} aria-busy={pending} onClick={submit}>
                 {pending ? "Saving…" : "Confirm and save"}
               </Button>
             </DialogFooter>

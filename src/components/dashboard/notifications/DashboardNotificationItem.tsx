@@ -1,7 +1,7 @@
 "use client";
 
 import { Bell, CircleAlert, ListTodo } from "lucide-react";
-import Link from "next/link";
+import { PendingLink } from "@/components/ui/pending-link";
 
 import { getNotificationDestination } from "@/lib/notifications/notification-utils";
 import { cn } from "@/lib/utils";
@@ -52,7 +52,12 @@ function formatRelativeTime(value: string): string {
   }).format(createdAt);
 }
 
-function getNotificationIcon(notification: DashboardNotification) {
+function NotificationIcon({
+  notification,
+}: {
+  notification: DashboardNotification;
+}) {
+  const className = "size-4 text-muted-foreground";
   const category = notification.category.trim().toLowerCase();
 
   const severity = notification.severity.trim().toUpperCase();
@@ -62,27 +67,25 @@ function getNotificationIcon(notification: DashboardNotification) {
     severity === "WARNING" ||
     severity === "CRITICAL"
   ) {
-    return CircleAlert;
+    return <CircleAlert className={className} />;
   }
 
   if (
     category === "task" ||
     notification.notification_type.toLowerCase().includes("task")
   ) {
-    return ListTodo;
+    return <ListTodo className={className} />;
   }
 
-  return Bell;
+  return <Bell className={className} />;
 }
 
 export function DashboardNotificationItem({
   notification,
   onSelect,
 }: DashboardNotificationItemProps) {
-  const Icon = getNotificationIcon(notification);
-
   return (
-    <Link
+    <PendingLink
       href={getNotificationDestination(notification)}
       onNavigate={() => onSelect(notification)}
       className={cn(
@@ -105,7 +108,7 @@ export function DashboardNotificationItem({
           !notification.is_read && "border-primary/30 bg-primary/10",
         )}
       >
-        <Icon className="size-4 text-muted-foreground" />
+        <NotificationIcon notification={notification} />
       </div>
 
       <div className="min-w-0 flex-1">
@@ -134,6 +137,6 @@ export function DashboardNotificationItem({
           </p>
         ) : null}
       </div>
-    </Link>
+    </PendingLink>
   );
 }

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PendingLink } from "@/components/ui/pending-link";
 
 import { ArrowLeft, Edit } from "lucide-react";
 
@@ -64,23 +64,23 @@ export default async function PartyDetailPage({ params }: PageProps) {
   return (
     <section className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <Link
+        <PendingLink
           href={CRM_ROUTES.parties}
           className="inline-flex items-center gap-2 text-sm font-semibold text-[#475569] hover:text-[#F46C0B]"
         >
           <ArrowLeft className="h-4 w-4" />
           Back to Parties
-        </Link>
+        </PendingLink>
 
         <div className="flex flex-wrap gap-2">
           {canEdit ? (
-            <Link
+            <PendingLink
               href={CRM_ROUTES.partyEdit(party.id)}
               className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#F46C0B] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#D95C06]"
             >
               <Edit className="h-4 w-4" />
               Edit Party
-            </Link>
+            </PendingLink>
           ) : null}
           {canDelete ? (
             <CrmPartyDeleteControl
@@ -136,7 +136,7 @@ export default async function PartyDetailPage({ params }: PageProps) {
 
         {party.entity_kind === "ORGANISATION" ||
         party.entity_kind === "TRADING_NAME" ? (
-          <Link
+          <PendingLink
             href={CRM_ROUTES.newPartyWith({
               mode: "individual",
               organisation: party.id,
@@ -144,7 +144,7 @@ export default async function PartyDetailPage({ params }: PageProps) {
             className="inline-flex rounded-lg bg-[#F46C0B] px-4 py-2 text-sm font-semibold text-white hover:bg-[#D95C06]"
           >
             Add contact person
-          </Link>
+          </PendingLink>
         ) : null}
       </header>
 
@@ -247,12 +247,12 @@ export default async function PartyDetailPage({ params }: PageProps) {
             seller identifiers from the Registrations area.
           </p>
 
-          <Link
+          <PendingLink
             href={`${CRM_ROUTES.registrations}?party=${party.id}`}
             className="mt-4 inline-flex rounded-lg border border-[#FED7AA] px-4 py-2 text-sm font-semibold text-[#C2410C] hover:bg-[#FFF7ED]"
           >
             View registrations
-          </Link>
+          </PendingLink>
         </div>
 
         <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm">
@@ -264,19 +264,19 @@ export default async function PartyDetailPage({ params }: PageProps) {
           </p>
 
           <div className="mt-4 flex flex-wrap gap-2">
-            <Link
+            <PendingLink
               href={`${CRM_ROUTES.documents}?party=${party.id}`}
               className="inline-flex rounded-lg border border-[#CBD5E1] px-4 py-2 text-sm font-semibold text-[#334155] hover:border-[#F46C0B] hover:text-[#F46C0B]"
             >
               View documents
-            </Link>
+            </PendingLink>
 
-            <Link
+            <PendingLink
               href={`${CRM_ROUTES.newDocument}?party=${party.id}`}
               className="inline-flex rounded-lg bg-[#0F4C81] px-4 py-2 text-sm font-semibold text-white hover:bg-[#0B3A63]"
             >
               Upload document
-            </Link>
+            </PendingLink>
           </div>
         </div>
         <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm">
@@ -290,19 +290,19 @@ export default async function PartyDetailPage({ params }: PageProps) {
           </p>
 
           <div className="mt-4 flex flex-wrap gap-2">
-            <Link
+            <PendingLink
               href={`${CRM_ROUTES.interactions}?party=${party.id}`}
               className="inline-flex rounded-lg border border-[#CBD5E1] px-4 py-2 text-sm font-semibold text-[#334155] hover:border-[#F46C0B] hover:text-[#F46C0B]"
             >
               View interactions
-            </Link>
+            </PendingLink>
 
-            <Link
+            <PendingLink
               href={`${CRM_ROUTES.newInteraction}?party=${party.id}`}
               className="inline-flex rounded-lg bg-[#0F4C81] px-4 py-2 text-sm font-semibold text-white hover:bg-[#0B3A63]"
             >
               Log interaction
-            </Link>
+            </PendingLink>
           </div>
         </div>
       </div>

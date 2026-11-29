@@ -1,4 +1,6 @@
-import Link from "next/link";
+import { CrmPendingButton } from "./CrmPendingButton";
+import { CrmFilterForm } from "./CrmFilterForm";
+import { PendingLink } from "@/components/ui/pending-link";
 import { Edit, Plus, Trash2 } from "lucide-react";
 
 import { hasPermission } from "@/types/auth";
@@ -111,18 +113,18 @@ export function CrmDocumentsTable({
           </div>
 
           {canCreate ? (
-            <Link
+            <PendingLink
               href={CRM_ROUTES.newDocument}
               className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#F46C0B] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#D95C06]"
             >
               <Plus className="h-4 w-4" />
               Upload document
-            </Link>
+            </PendingLink>
           ) : null}
         </div>
       </header>
 
-      <form
+      <CrmFilterForm
         action={CRM_ROUTES.documents}
         className="rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-sm"
       >
@@ -162,14 +164,15 @@ export function CrmDocumentsTable({
             <option value="REJECTED">Rejected</option>
           </select>
 
-          <button
+          <CrmPendingButton
             type="submit"
+            pendingLabel="Filtering…"
             className="h-11 rounded-lg bg-[#0F4C81] px-4 text-sm font-semibold text-white transition hover:bg-[#0B3A63]"
           >
             Filter
-          </button>
+          </CrmPendingButton>
         </div>
-      </form>
+      </CrmFilterForm>
 
       <div className="overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-sm">
         <div className="hidden lg:block">
@@ -220,12 +223,12 @@ export function CrmDocumentsTable({
 
                     <td className="px-4 py-4 align-top">
                       {party ? (
-                        <Link
+                        <PendingLink
                           href={CRM_ROUTES.partyDetail(party.id)}
                           className="font-semibold text-[#0F172A] hover:text-[#F46C0B]"
                         >
                           {party.display_name}
-                        </Link>
+                        </PendingLink>
                       ) : (
                         <span className="font-mono text-xs text-[#64748B]">
                           {document.party}
@@ -251,13 +254,13 @@ export function CrmDocumentsTable({
                         ) : null}
 
                         {canEdit ? (
-                          <Link
+                          <PendingLink
                             href={CRM_ROUTES.documentEdit(document.id)}
                             className="inline-flex items-center gap-1 rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs font-semibold text-[#334155] hover:border-[#0F4C81] hover:text-[#0F4C81]"
                           >
                             <Edit className="h-3.5 w-3.5" />
                             Edit
-                          </Link>
+                          </PendingLink>
                         ) : null}
 
                         {canDelete ? (
@@ -268,13 +271,13 @@ export function CrmDocumentsTable({
                               value={document.id}
                             />
 
-                            <button
+                            <CrmPendingButton
                               type="submit"
                               className="inline-flex items-center gap-1 rounded-lg border border-[#FECACA] px-3 py-2 text-xs font-semibold text-[#B91C1C] hover:bg-[#FEF2F2]"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                               Delete
-                            </button>
+                            </CrmPendingButton>
                           </form>
                         ) : null}
                       </div>
@@ -337,12 +340,12 @@ export function CrmDocumentsTable({
                   ) : null}
 
                   {canEdit ? (
-                    <Link
+                    <PendingLink
                       href={CRM_ROUTES.documentEdit(document.id)}
                       className="rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs font-semibold text-[#334155]"
                     >
                       Edit
-                    </Link>
+                    </PendingLink>
                   ) : null}
                 </div>
               </article>
@@ -360,7 +363,7 @@ export function CrmDocumentsTable({
         </p>
 
         <div className="flex gap-2">
-          <Link
+          <PendingLink
             href={pageUrl(query, Math.max(1, currentPage - 1))}
             aria-disabled={currentPage <= 1}
             className={`rounded-lg border px-3 py-2 font-semibold ${
@@ -370,9 +373,9 @@ export function CrmDocumentsTable({
             }`}
           >
             Previous
-          </Link>
+          </PendingLink>
 
-          <Link
+          <PendingLink
             href={pageUrl(query, Math.min(totalPages, currentPage + 1))}
             aria-disabled={currentPage >= totalPages}
             className={`rounded-lg border px-3 py-2 font-semibold ${
@@ -382,7 +385,7 @@ export function CrmDocumentsTable({
             }`}
           >
             Next
-          </Link>
+          </PendingLink>
         </div>
       </div>
     </section>

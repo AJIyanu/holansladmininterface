@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import Link from "next/link";
+import { PendingLink } from "@/components/ui/pending-link";
 import { useFormStatus } from "react-dom";
 import { AlertTriangle, Loader2 } from "lucide-react";
 
@@ -32,6 +32,7 @@ function SubmitButton() {
     <button
       type="submit"
       disabled={status.pending}
+      aria-busy={status.pending}
       className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#F46C0B] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#D95C06] disabled:cursor-not-allowed disabled:bg-[#FDBA74]"
     >
       {status.pending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
@@ -131,12 +132,12 @@ export function CrmDocumentEditForm({ document }: CrmDocumentEditFormProps) {
       </label>
 
       <div className="flex flex-col-reverse gap-3 border-t border-[#E2E8F0] pt-5 sm:flex-row sm:items-center sm:justify-end">
-        <Link
+        <PendingLink
           href={CRM_ROUTES.documents}
           className="inline-flex justify-center rounded-lg border border-[#CBD5E1] px-5 py-2.5 text-sm font-semibold text-[#334155] transition hover:border-[#F46C0B] hover:text-[#F46C0B]"
         >
           Cancel
-        </Link>
+        </PendingLink>
 
         <SubmitButton />
       </div>

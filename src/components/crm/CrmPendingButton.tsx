@@ -1,6 +1,7 @@
 "use client";
 
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { useContext, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { CrmFilterPending } from "./CrmFilterForm";
 import { useFormStatus } from "react-dom";
 import { Loader2 } from "lucide-react";
 
@@ -15,11 +16,18 @@ export function CrmPendingButton({
   disabled,
   ...props
 }: Props) {
-  const { pending } = useFormStatus();
+  const formStatus = useFormStatus();
+  const filterPending = useContext(CrmFilterPending);
+  const pending = formStatus.pending || filterPending;
 
   return (
     <button {...props} disabled={disabled || pending} aria-busy={pending}>
-      {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+      {pending ? (
+        <Loader2
+          aria-hidden="true"
+          className="mr-1 inline-block h-4 w-4 motion-safe:animate-spin"
+        />
+      ) : null}
       {pending ? pendingLabel : children}
     </button>
   );

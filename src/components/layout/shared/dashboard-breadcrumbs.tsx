@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { PendingLink } from "@/components/ui/pending-link";
 import { usePathname } from "next/navigation";
 import { ChevronRight, Home } from "lucide-react";
 
@@ -23,13 +23,13 @@ export default function DashboardBreadcrumbs() {
       aria-label="Breadcrumb"
       className="flex min-w-0 items-center gap-1 text-sm text-muted-foreground"
     >
-      <Link
+      <PendingLink
         href="/dashboard"
         className="flex shrink-0 items-center gap-1 transition-colors hover:text-foreground"
       >
         <Home className="size-4" />
         <span className="hidden sm:inline">Dashboard</span>
-      </Link>
+      </PendingLink>
 
       {segments.map((segment, index) => {
         const href = `/dashboard/${segments.slice(0, index + 1).join("/")}`;
@@ -45,12 +45,12 @@ export default function DashboardBreadcrumbs() {
                 {formatSegment(segment)}
               </span>
             ) : (
-              <Link
+              <PendingLink
                 href={href}
                 className="truncate transition-colors hover:text-foreground"
               >
                 {formatSegment(segment)}
-              </Link>
+              </PendingLink>
             )}
           </div>
         );

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PendingLink } from "@/components/ui/pending-link";
 import { ArrowRight, CheckCircle2, Circle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { formatDate, titleCase } from "./format";
@@ -19,7 +19,7 @@ export function TrackerCards({ items }: { items: RequestedItem[] }) {
   return (
     <div className="grid gap-4 xl:grid-cols-2">
       {items.map((item) => (
-        <Link
+        <PendingLink
           key={item.id}
           href={`/dashboard/procurement/requesttracks/items/${item.id}`}
           className="group rounded-2xl border bg-card p-5 shadow-sm transition hover:border-primary/40"
@@ -63,7 +63,7 @@ export function TrackerCards({ items }: { items: RequestedItem[] }) {
             </span>
             <ArrowRight className="size-4 transition group-hover:translate-x-1" />
           </div>
-        </Link>
+        </PendingLink>
       ))}
     </div>
   );

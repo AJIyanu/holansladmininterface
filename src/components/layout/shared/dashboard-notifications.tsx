@@ -102,6 +102,7 @@ export default function DashboardNotifications() {
     }
   }
 
+  const refreshPending = isLoading || isRefreshing;
   const badgeValue = unreadCount > 99 ? "99+" : String(unreadCount);
 
   return (
@@ -147,12 +148,15 @@ export default function DashboardNotifications() {
               variant="ghost"
               size="icon"
               onClick={() => void refresh()}
-              disabled={isRefreshing}
+              disabled={refreshPending}
+              aria-busy={refreshPending}
               aria-label="Refresh notifications"
               className="size-8"
             >
               <RefreshCw
-                className={isRefreshing ? "size-4 animate-spin" : "size-4"}
+                className={
+                  refreshPending ? "size-4 motion-safe:animate-spin" : "size-4"
+                }
               />
             </Button>
 
@@ -162,6 +166,7 @@ export default function DashboardNotifications() {
               size="sm"
               onClick={handleMarkAllAsRead}
               disabled={unreadCount === 0 || isMarkingAllRead}
+              aria-busy={isMarkingAllRead}
               className="h-8 gap-1.5 px-2 text-xs"
             >
               {isMarkingAllRead ? (

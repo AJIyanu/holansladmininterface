@@ -1,10 +1,13 @@
 "use client";
 
-import Link from "next/link";
+import { useTransition } from "react";
+import { toast } from "sonner";
+import { PendingLink } from "@/components/ui/pending-link";
 import { useRouter } from "next/navigation";
 import {
   Bell,
   CircleHelp,
+  Loader2,
   LogOut,
   Settings,
   SlidersHorizontal,
@@ -33,17 +36,31 @@ function getInitials(firstName: string, lastName: string): string {
 export default function DashboardUserMenu() {
   const user = useUser();
   const router = useRouter();
+  const [pending, startTransition] = useTransition();
 
   const displayName = getUserDisplayName(user);
   const primaryRole = getPrimaryRole(user);
 
-  async function handleLogout() {
-    await fetch("/api/auth/logout", {
-      method: "POST",
-    });
+  function handleLogout() {
+    if (pending) return;
 
-    router.replace("/login");
-    router.refresh();
+    startTransition(async () => {
+      try {
+        const response = await fetch("/api/auth/logout", { method: "POST" });
+        if (!response.ok) {
+          toast.error("Could not sign out. Try again.");
+          return;
+        }
+      } catch {
+        toast.error("Could not sign out. Try again.");
+        return;
+      }
+
+      startTransition(() => {
+        router.replace("/login");
+        router.refresh();
+      });
+    });
   }
 
   return (
@@ -53,13 +70,19 @@ export default function DashboardUserMenu() {
           variant="ghost"
           size="icon"
           className="size-10 rounded-full p-1 hover:bg-muted"
-          aria-label="Open user menu"
+          aria-label={pending ? "Signing out…" : "Open user menu"}
+          aria-busy={pending}
+          disabled={pending}
         >
-          <Avatar className="size-8">
-            <AvatarFallback className="bg-[#0B4F8A] text-xs font-semibold text-white">
-              {getInitials(user.first_name, user.last_name)}
-            </AvatarFallback>
-          </Avatar>
+          {pending ? (
+            <Loader2 aria-hidden="true" className="motion-safe:animate-spin" />
+          ) : (
+            <Avatar className="size-8">
+              <AvatarFallback className="bg-[#0B4F8A] text-xs font-semibold text-white">
+                {getInitials(user.first_name, user.last_name)}
+              </AvatarFallback>
+            </Avatar>
+          )}
         </Button>
       </DropdownMenuTrigger>
 
@@ -80,44 +103,45 @@ export default function DashboardUserMenu() {
         <DropdownMenuSeparator />
 
         <DropdownMenuItem asChild>
-          <Link href="/dashboard/account/profile">
+          <PendingLink href="/dashboard/account/profile">
             <UserRound className="size-4" />
             My profile
-          </Link>
+          </PendingLink>
         </DropdownMenuItem>
 
         <DropdownMenuItem asChild>
-          <Link href="/dashboard/account/settings">
+          <PendingLink href="/dashboard/account/settings">
             <Settings className="size-4" />
             Account settings
-          </Link>
+          </PendingLink>
         </DropdownMenuItem>
 
         <DropdownMenuItem asChild>
-          <Link href="/dashboard/preferences">
+          <PendingLink href="/dashboard/preferences">
             <SlidersHorizontal className="size-4" />
             Preferences
-          </Link>
+          </PendingLink>
         </DropdownMenuItem>
 
         <DropdownMenuItem asChild>
-          <Link href="/dashboard/notifications">
+          <PendingLink href="/dashboard/notifications">
             <Bell className="size-4" />
             Notifications
-          </Link>
+          </PendingLink>
         </DropdownMenuItem>
 
         <DropdownMenuItem asChild>
-          <Link href="/dashboard/help">
+          <PendingLink href="/dashboard/help">
             <CircleHelp className="size-4" />
             Help and support
-          </Link>
+          </PendingLink>
         </DropdownMenuItem>
 
         <DropdownMenuSeparator />
 
         <DropdownMenuItem
-          onClick={handleLogout}
+          onSelect={handleLogout}
+          disabled={pending}
           className="text-destructive focus:text-destructive"
         >
           <LogOut className="size-4" />

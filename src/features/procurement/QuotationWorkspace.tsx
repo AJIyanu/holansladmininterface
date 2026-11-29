@@ -1,7 +1,8 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
 import Link from "next/link";
+import { useRef, useState, useTransition } from "react";
+import { PendingLink } from "@/components/ui/pending-link";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import { Calendar } from "@/components/ui/calendar";
@@ -129,12 +130,14 @@ export function SupplierQuotesWorkspace({
               <span>Recorded by {quote.created_by_name}</span>
               <div className="flex items-center gap-2">
                 {quote.has_attachment && (
-                  <a
+                  <Link
+                    prefetch={false}
+                    download
                     className="font-medium text-primary hover:underline"
                     href={`/api/procurement/supplier-quotes/${quote.id}/attachment`}
                   >
                     Download attachment
-                  </a>
+                  </Link>
                 )}
                 {canEdit && (
                   <SupplierQuoteForm
@@ -259,12 +262,12 @@ function SupplierQuoteForm({
                     ))}
                   </SelectContent>
                 </Select>
-                <Link
+                <PendingLink
                   className="mt-2 block text-xs font-medium text-primary hover:underline"
                   href="/dashboard/crm/suppliers"
                 >
                   Create a new supplier in CRM
-                </Link>
+                </PendingLink>
               </Field>
               <Field label="Received through">
                 <Select value={channel} onValueChange={setChannel}>
@@ -531,7 +534,7 @@ export function ClientQuotationsWorkspace({
     >
       <div className="grid gap-4 lg:grid-cols-2">
         {quotations.map((quote) => (
-          <Link
+          <PendingLink
             key={quote.id}
             href={`/dashboard/procurement/quotations/${quote.reference}`}
             className="rounded-2xl border bg-card p-5 shadow-sm"
@@ -568,7 +571,7 @@ export function ClientQuotationsWorkspace({
                 View quotation
               </span>
             </div>
-          </Link>
+          </PendingLink>
         ))}
       </div>
       {!quotations.length && (
@@ -599,12 +602,12 @@ export function ClientQuotationDetail({
     <main className="space-y-6 p-4 md:p-6 lg:p-8">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <Link
+          <PendingLink
             href="/dashboard/procurement/quotations"
             className="text-sm font-medium text-primary hover:underline"
           >
             Back to client quotations
-          </Link>
+          </PendingLink>
           <h1 className="mt-2 font-heading text-3xl font-bold">
             {quotation.reference}
           </h1>
@@ -636,20 +639,23 @@ export function ClientQuotationDetail({
           {canCommunicate && quotation.document_available && (
             <>
               <Button asChild variant="outline">
-                <a
+                <Link
+                  prefetch={false}
+                  download
                   href={`/api/procurement/client-quotations/${quotation.reference}/download`}
                 >
                   <Download /> Download PDF
-                </a>
+                </Link>
               </Button>
               <Button asChild variant="outline">
-                <a
+                <Link
+                  prefetch={false}
                   href={`/api/procurement/client-quotations/${quotation.reference}/print`}
                   target="_blank"
                   rel="noopener noreferrer"
                 >
                   <Printer /> Print
-                </a>
+                </Link>
               </Button>
               <QuotationEmail quotation={quotation} />
             </>
@@ -779,7 +785,7 @@ function QuotationEmail({ quotation }: { quotation: ClientQuotation }) {
               <Button variant="outline" onClick={() => setReview(null)}>
                 Edit
               </Button>
-              <Button disabled={pending} onClick={send}>
+              <Button disabled={pending} aria-busy={pending} onClick={send}>
                 {pending ? "Sending…" : "Confirm and send"}
               </Button>
             </DialogFooter>
@@ -856,6 +862,7 @@ function RemoveQuotationDocument({
           <Button
             variant="destructive"
             disabled={pending}
+            aria-busy={pending}
             onClick={() =>
               start(async () => {
                 const result = await removeClientQuotationDocument(
@@ -1216,6 +1223,7 @@ function IssueButton({
     <Button
       size="sm"
       disabled={pending}
+      aria-busy={pending}
       onClick={() =>
         start(async () => {
           const result = await issueClientQuotation(id);
@@ -1308,7 +1316,12 @@ function Review({
         >
           Edit
         </Button>
-        <Button type="button" disabled={pending} onClick={onConfirm}>
+        <Button
+          type="button"
+          disabled={pending}
+          aria-busy={pending}
+          onClick={onConfirm}
+        >
           {pending ? "Saving…" : "Confirm and save"}
         </Button>
       </DialogFooter>
