@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Barlow, Inter, Lato } from "next/font/google";
+import { AdminTelemetry } from "@/components/admin-telemetry";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
@@ -40,6 +41,7 @@ export default function RootLayout({
       >
         <Toaster richColors position="top-center" duration={3000} />
         {children}
+        <AdminTelemetry />
       </body>
     </html>
   );
