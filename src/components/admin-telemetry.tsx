@@ -1,8 +1,7 @@
 "use client";
 
-import { Analytics } from "@vercel/analytics/react";
-import { SpeedInsights } from "@vercel/speed-insights/react";
-import { usePathname } from "next/navigation";
+import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 
 const publicPaths = new Set([
   "/",
@@ -47,31 +46,18 @@ function getReportedLocation(value: string) {
 }
 
 export function AdminTelemetry() {
-  const pathname = usePathname();
-  const route = getReportedRoute(pathname);
-  const vercelConfig = {
-    framework: "next",
-    basePath: process.env.NEXT_PUBLIC_VERCEL_OBSERVABILITY_BASEPATH,
-    configString: process.env.NEXT_PUBLIC_VERCEL_OBSERVABILITY_CLIENT_CONFIG,
-  };
-
   return (
     <>
       <Analytics
-        {...vercelConfig}
-        route={route}
-        path={route}
         beforeSend={(event) => ({
           ...event,
           url: getReportedLocation(event.url).url,
         })}
       />
       <SpeedInsights
-        {...vercelConfig}
-        route={route}
         beforeSend={(event) => ({
           ...event,
-          ...getReportedLocation(event.url),
+          url: getReportedLocation(event.url).url,
         })}
       />
     </>
