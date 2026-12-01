@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Barlow, Inter, Lato } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
+import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 
 const inter = Inter({
@@ -40,6 +41,7 @@ export default function RootLayout({
       >
         <Toaster richColors position="top-center" duration={3000} />
         {children}
+        <Analytics />
       </body>
     </html>
   );
