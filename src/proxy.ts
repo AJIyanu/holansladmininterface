@@ -85,8 +85,6 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
 
   const protectedPage = isProtectedPage(pathname);
   const protectedApi = isProtectedApiRoute(pathname);
-  const loginPage = pathname === "/login";
-
   const requiresAuthentication = protectedPage || protectedApi;
 
   let accessToken = request.cookies.get("access_token")?.value;
@@ -128,21 +126,6 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     return createLoginRedirect(request);
   }
 
-  if (loginPage && accessToken) {
-    const response = NextResponse.redirect(
-      new URL(
-        getLoginRedirect(request.nextUrl.searchParams.get("redirect")),
-        request.url,
-      ),
-    );
-
-    if (refreshedTokens) {
-      setAuthCookies(response, refreshedTokens);
-    }
-
-    return response;
-  }
-
   /*
    * Forward the modified cookies to the current request so that
    * cookies() and serverFetch() see the refreshed token immediately.
@@ -171,11 +154,12 @@ export const config = {
   matcher: [
     /*
      * Runs for application pages and API routes, but excludes:
+     * - /login so its non-sensitive form shell remains static/CDN-cacheable
      * - /api/auth/*
      * - Next.js internal assets
      * - favicon
      * - public files containing an extension
      */
-    "/((?!api/auth(?:/|$)|_next/static|_next/image|favicon.ico|.*\\..*).*)",
+    "/((?!login(?:/|$)|api/auth(?:/|$)|_next/static|_next/image|favicon.ico|.*\\..*).*)",
   ],
 };

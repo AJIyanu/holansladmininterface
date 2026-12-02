@@ -6,6 +6,7 @@ import {
   refreshAccessToken,
   setAccessTokenCookie,
 } from "@/lib/auth-tokens";
+import { applyDjangoTraceContext } from "@/lib/django-trace-context";
 import { applySignedClientContext } from "@/lib/auth-client-context";
 
 type AuthenticatedFetchOptions = Omit<RequestInit, "headers"> & {
@@ -45,7 +46,11 @@ async function makeRequest(
 ): Promise<Response> {
   const headers = createAuthHeaders(accessToken, options.headers);
   applySignedClientContext(headers, clientHeaders);
-  return fetch(`${process.env.DJANGO_API_URL}${path}`, {
+  const apiUrl = process.env.DJANGO_API_URL;
+  if (!apiUrl) throw new Error("DJANGO_API_URL is not configured.");
+  const url = new URL(`${apiUrl}${path}`);
+  applyDjangoTraceContext(headers, url, apiUrl);
+  return fetch(url, {
     ...options,
     headers,
     cache: options.cache ?? "no-store",

@@ -35,8 +35,8 @@ import {
 } from "@/components/ui/chart";
 import { Skeleton } from "@/components/ui/skeleton";
 import { hasPermission } from "@/lib/permissions";
+import { useUser } from "@/components/UserProvider";
 import {
-  CurrentUser,
   getDepartmentLabel,
   getPrimaryRole,
   getUserDisplayName,
@@ -74,7 +74,8 @@ const demandConfig = {
   count: { label: "Requested items", color: "var(--chart-3)" },
 } satisfies ChartConfig;
 
-export function OverviewDashboard({ user }: { user: CurrentUser }) {
+export function OverviewDashboard() {
+  const user = useUser();
   const [range, setRange] = useState<AnalyticsRange>("month");
   const [data, setData] = useState<OverviewResponse | null>(null);
   const [loading, setLoading] = useState(true);

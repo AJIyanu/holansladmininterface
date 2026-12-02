@@ -416,6 +416,11 @@ export const dashboardNavigation: NavigationSection[] = [
         icon: Settings,
         children: [
           {
+            title: "System Health",
+            href: "/dashboard/admin/system-health",
+            icon: Activity,
+          },
+          {
             title: "System Settings",
             href: "/dashboard/admin/settings",
             icon: Settings,
@@ -432,6 +437,8 @@ function canSeeNavigationLink(
   href: string | undefined,
   permission: string | string[] | undefined,
 ): boolean {
+  if (href === "/dashboard/admin/system-health")
+    return user.can_view_system_health === true;
   if (
     href?.startsWith("/dashboard/ledger/cashbook/entry") &&
     !user.is_staff &&

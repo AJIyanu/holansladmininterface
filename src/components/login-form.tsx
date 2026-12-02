@@ -2,7 +2,7 @@
 
 import type React from "react";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -36,6 +36,27 @@ const loginSchema = z.object({
 
 type LoginFormData = z.infer<typeof loginSchema>;
 
+function subscribeToLocation() {
+  return () => undefined;
+}
+
+function readAuthError() {
+  return new URLSearchParams(window.location.search).get("auth_error");
+}
+
+function authErrorMessage(reason: string | null) {
+  if (reason === "session_risk_detected") {
+    return "Your session was revoked because of a material browser, device or location change. Please sign in again.";
+  }
+  if (reason === "session_expired") {
+    return "Your session expired or was revoked. Please sign in again.";
+  }
+  if (reason === "authentication_failed") {
+    return "Your session could not be verified. Please sign in again.";
+  }
+  return null;
+}
+
 export function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -47,7 +68,16 @@ export function LoginForm() {
   const [verifying, setVerifying] = useState(false);
   const [resending, setResending] = useState(false);
   const [redirecting, setRedirecting] = useState(false);
+  const [authErrorDismissed, setAuthErrorDismissed] = useState(false);
   const router = useRouter();
+
+  const authError = useSyncExternalStore(
+    subscribeToLocation,
+    readAuthError,
+    () => null,
+  );
+  const visibleError =
+    error ?? (authErrorDismissed ? null : authErrorMessage(authError));
 
   const form = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
@@ -70,6 +100,7 @@ export function LoginForm() {
     if (redirecting) return;
 
     try {
+      setAuthErrorDismissed(true);
       setError(null);
 
       const response = await fetch("/api/auth/login", {
@@ -178,9 +209,9 @@ export function LoginForm() {
           <h2 className="text-2xl font-semibold text-foreground">
             Welcome back!
           </h2>
-          {error && (
+          {visibleError && (
             <Alert variant="destructive">
-              <AlertDescription>{`${error}`}</AlertDescription>
+              <AlertDescription>{visibleError}</AlertDescription>
             </Alert>
           )}
         </div>

@@ -88,9 +88,9 @@
   --font-body: var(--font-inter), Arial, sans-serif;
   --font-heading: var(--font-barlow), Arial, sans-serif;
   --font-display: var(--font-barlow), Arial, sans-serif;
-  --font-subtitle: var(--font-lato), Arial, sans-serif;
-  --font-label: var(--font-lato), Arial, sans-serif;
-  --font-caption: var(--font-lato), Arial, sans-serif;
+  --font-subtitle: var(--font-inter), Arial, sans-serif;
+  --font-label: var(--font-inter), Arial, sans-serif;
+  --font-caption: var(--font-inter), Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   --text-display: clamp(2rem, 1.5rem + 2vw, 3rem);

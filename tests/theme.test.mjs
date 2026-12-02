@@ -129,11 +129,12 @@ test("focus and input/status boundaries have at least 3:1 contrast", () => {
 });
 
 test("approved web fonts replace Geist without a fixed body background override", () => {
-  for (const font of ["Barlow", "Inter", "Lato"])
-    assert.ok(layout.includes(font));
-  for (const variable of ["--font-barlow", "--font-inter", "--font-lato"]) {
+  for (const font of ["Barlow", "Inter"]) assert.ok(layout.includes(font));
+  for (const variable of ["--font-barlow", "--font-inter"]) {
     assert.ok(layout.includes(variable));
   }
+  assert.ok(!layout.includes("Lato"));
+  assert.ok(!layout.includes("--font-lato"));
   assert.match(layout, /weight: \["500", "600", "700"\]/);
   assert.ok(!layout.includes("Geist"));
   assert.ok(!layout.includes("bg-blue-200"));

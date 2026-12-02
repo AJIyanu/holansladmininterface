@@ -1,3 +1,4 @@
+import { applyDjangoTraceContext } from "@/lib/django-trace-context";
 import { cookies, headers as incomingHeaders } from "next/headers";
 
 import { refreshAccessToken, type RefreshResponse } from "@/lib/auth-tokens";
@@ -178,6 +179,7 @@ export async function serverFetch<T>(
   const makeRequest = async (token?: string): Promise<Response> => {
     const headers = buildHeaders(suppliedHeaders, auth ? token : undefined);
     applySignedClientContext(headers, clientHeaders);
+    applyDjangoTraceContext(headers, url, apiUrl);
 
     if (shouldSetJsonContentType(requestOptions.body, headers)) {
       headers.set("Content-Type", "application/json");

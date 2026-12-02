@@ -30,6 +30,11 @@ Keep one AGENTS.md in this repository.
 - Use Server Components for initial data/access checks; isolate interactive UI.
   Use authenticated server helpers/Server Actions/protected Route Handlers, not
   authenticated browser-to-Django calls.
+- Internal application navigation must use Next.js `Link`, not raw anchors or
+  `window.location`. Action controls must use the shared shadcn `Button`, not raw
+  button elements. Button-styled internal navigation must use `Button asChild`
+  with `Link`. Retain semantic anchors for external URLs, downloads, `mailto:`
+  and `tel:` links.
 - Use backend-provided permissions for UI visibility; never treat UI hiding or
   mobile restrictions as backend authorization.
 - Use approved semantic theme tokens and typography. Do not introduce unrelated

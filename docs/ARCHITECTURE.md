@@ -22,6 +22,14 @@ verifying that short-lived signature. Configure the same secret in Vercel and
 Render and never expose it through a `NEXT_PUBLIC_` variable. Users manage their
 own devices at `/dashboard/account/security/sessions`.
 
+The non-sensitive `/login` form shell is statically generated and excluded from
+the authentication proxy so Vercel can serve it from the CDN. Credentials and
+authentication responses remain uncached POST traffic. A failed protected-layout
+identity check redirects through `/api/auth/clear-session`, which clears stale
+HTTP-only cookies before showing a safe session-expiry or risk-revocation message
+on the login form. Request-scoped React caching deduplicates `/account/me/` during
+one server render; it is not a shared cache of staff identity or permissions.
+
 Top-level "use server" files export async actions only. Keep initial state and
 ordinary runtime helpers in plain modules, and import actions directly.
 

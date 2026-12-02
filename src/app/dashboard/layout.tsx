@@ -1,7 +1,7 @@
 import { Suspense, type ReactNode } from "react";
 import { redirect } from "next/navigation";
 
-import { getCurrentUser } from "@/lib/auth-server";
+import { getCurrentUserState } from "@/lib/auth-server";
 import UserProvider from "@/components/UserProvider";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 
@@ -20,10 +20,12 @@ export default function DashboardLayoutWrapper({
 }
 
 async function AuthenticatedDashboard({ children }: { children: ReactNode }) {
-  const user = await getCurrentUser();
+  const { user, error } = await getCurrentUserState();
 
   if (!user) {
-    redirect("/login");
+    redirect(
+      `/api/auth/clear-session?reason=${encodeURIComponent(error ?? "authentication_failed")}`,
+    );
   }
 
   return (

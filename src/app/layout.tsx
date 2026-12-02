@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Barlow, Inter, Lato } from "next/font/google";
+import { Barlow, Inter } from "next/font/google";
 import { AdminTelemetry } from "@/components/admin-telemetry";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
@@ -17,13 +17,6 @@ const barlow = Barlow({
   display: "swap",
 });
 
-const lato = Lato({
-  variable: "--font-lato",
-  weight: ["400", "700"],
-  subsets: ["latin"],
-  display: "swap",
-});
-
 export const metadata: Metadata = {
   title: "Holansl - Admin",
   description: "Admin interface for Holansl ERP system",
@@ -36,9 +29,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body
-        className={`${inter.variable} ${barlow.variable} ${lato.variable} antialiased`}
-      >
+      <body className={`${inter.variable} ${barlow.variable} antialiased`}>
         <Toaster richColors position="top-center" duration={3000} />
         {children}
         <AdminTelemetry />

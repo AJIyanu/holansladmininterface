@@ -49,6 +49,7 @@ export interface CurrentUser {
   last_name: string;
   is_staff: boolean;
   is_superuser: boolean;
+  can_view_system_health?: boolean;
   roles: UserRole[];
   permissions: string[];
   profile: UserProfile | null;
