@@ -216,9 +216,9 @@ export async function uploadItemImages(formData: FormData): Promise<Result> {
     files.length < 1 ||
     files.length > 5
   )
-    return { success: false, message: "Choose between one and five pictures." };
+    return { success: false, message: "Choose between one and five media files." };
   if (files.some((file) => file.size > 5 * 1024 * 1024))
-    return { success: false, message: "Each picture must be 5 MB or smaller." };
+    return { success: false, message: "Each media file must be 5 MB or smaller." };
   const user = await getCurrentUser();
   if (!user || !hasPermission(user, "procurement.requesteditemimage.create"))
     return { success: false, message: "You cannot upload item images." };
@@ -235,7 +235,7 @@ export async function uploadItemImages(formData: FormData): Promise<Result> {
     revalidatePath(`/dashboard/procurement/requesttracks/items/${item}`);
     return {
       success: true,
-      message: `${files.length} picture sample${files.length === 1 ? "" : "s"} added.`,
+      message: `${files.length} media file${files.length === 1 ? "" : "s"} added.`,
     };
   } catch (error) {
     return errorResult(error);

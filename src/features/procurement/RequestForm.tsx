@@ -460,17 +460,17 @@ export function RequestForm({
                       />
                     </Field>
                   </div>
-                  <Field label="Sample images (optional)">
+                  <Field label="Sample images or videos (optional)">
                     <Input
                       type="file"
-                      accept="image/jpeg,image/png,image/webp"
+                      accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"
                       multiple
                       onChange={(event) =>
                         selectPictures(index, event.target.files)
                       }
                     />
                     <p className="text-xs text-muted-foreground">
-                      JPEG, PNG or WebP; up to 5 pictures and 5 MB each.
+                      JPEG, PNG, WebP, MP4 or WebM; up to 5 files and 5 MB each.
                     </p>
                   </Field>
                 </article>

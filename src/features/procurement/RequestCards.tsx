@@ -114,13 +114,22 @@ function ItemDialog({
                       target="_blank"
                       className="group relative inline-block h-56 w-80 shrink-0 overflow-hidden rounded-xl border bg-muted"
                     >
-                      <Image
-                        src={`/api/procurement/item-images/${image.id}/download`}
-                        alt={image.caption || image.filename}
-                        fill
-                        unoptimized
-                        className="size-full object-cover"
-                      />
+                      {image.mime_type.startsWith("video/") ? (
+                        <video
+                          className="size-full object-cover"
+                          muted
+                          preload="metadata"
+                          src={`/api/procurement/item-images/${image.id}/preview`}
+                        />
+                      ) : (
+                        <Image
+                          src={`/api/procurement/item-images/${image.id}/preview`}
+                          alt={image.caption || image.filename}
+                          fill
+                          unoptimized
+                          className="size-full object-cover"
+                        />
+                      )}
                       <span className="absolute inset-x-0 bottom-0 flex items-center gap-2 bg-background/90 p-2 text-sm opacity-0 transition group-hover:opacity-100">
                         <Download className="size-4" /> Download{" "}
                         {image.filename}

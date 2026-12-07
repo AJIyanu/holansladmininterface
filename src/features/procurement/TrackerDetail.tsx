@@ -10,6 +10,8 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import {
   CalendarIcon,
+  ChevronLeft,
+  ChevronRight,
   Download,
   Images,
   Pencil,
@@ -55,6 +57,7 @@ import { formatDate, formatQuantity, titleCase } from "./format";
 import { itemEditSchema, type ItemEditValues } from "./schema";
 import type { Option, TrackerDetail as Detail } from "./types";
 import { RequestForm } from "./RequestForm";
+import { MediaPreview } from "./MediaPreview";
 
 export function TrackerDetail({
   item,
@@ -214,19 +217,29 @@ function PictureManager({
   const [files, setFiles] = useState<File[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [preview, setPreview] = useState<Detail["images"][number] | null>(null);
   const [pending, startTransition] = useTransition();
   const remaining = 5 - item.images.length;
+  const previewIndex = preview
+    ? item.images.findIndex((picture) => picture.id === preview.id)
+    : -1;
+
+  function movePreview(delta: number) {
+    const nextIndex = previewIndex + delta;
+    if (nextIndex >= 0 && nextIndex < item.images.length)
+      setPreview(item.images[nextIndex]);
+  }
 
   function chooseFiles(list: FileList | null) {
     const next = Array.from(list || []);
     if (next.length > remaining) {
       toast.error(
-        `You can add only ${remaining} more picture${remaining === 1 ? "" : "s"}.`,
+        `You can add only ${remaining} more media file${remaining === 1 ? "" : "s"}.`,
       );
       return;
     }
     if (next.some((file) => file.size > 5 * 1024 * 1024)) {
-      toast.error("Each picture must be 5 MB or smaller.");
+      toast.error("Each media file must be 5 MB or smaller.");
       return;
     }
     setFiles(next);
@@ -265,14 +278,15 @@ function PictureManager({
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button variant="outline">
-          <Images className="size-4" /> Manage pictures
+          <Images className="size-4" /> Manage media
         </Button>
       </DialogTrigger>
       <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
-          <DialogTitle>Manage picture samples</DialogTitle>
+          <DialogTitle>Manage item media</DialogTitle>
           <DialogDescription>
-            Up to five JPEG, PNG or WebP pictures, with a maximum of 5 MB each.
+            Up to five images or videos, with a maximum of 5 MB each. Select a
+            file to preview it at full size, zoom and pan images, or play videos.
             Additions and removals become attributed tracker activities.
           </DialogDescription>
         </DialogHeader>
@@ -285,20 +299,35 @@ function PictureManager({
                   key={picture.id}
                   className="overflow-hidden rounded-xl border"
                 >
-                  <Link
-                    prefetch={false}
-                    href={`/api/procurement/item-images/${picture.id}/download`}
-                    target="_blank"
-                    className="relative block h-40 bg-muted"
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="relative block h-40 w-full rounded-none bg-muted p-0 text-left hover:bg-muted"
+                    onClick={() => setPreview(picture)}
+                    aria-label={`Preview ${picture.filename}`}
                   >
-                    <Image
-                      src={`/api/procurement/item-images/${picture.id}/download`}
-                      alt={picture.caption || picture.filename}
-                      fill
-                      unoptimized
-                      className="object-cover"
-                    />
-                  </Link>
+                    {picture.mime_type.startsWith("video/") ? (
+                      <video
+                        className="size-full object-cover"
+                        muted
+                        preload="metadata"
+                        src={`/api/procurement/item-images/${picture.id}/preview`}
+                      />
+                    ) : (
+                      <Image
+                        src={`/api/procurement/item-images/${picture.id}/preview`}
+                        alt={picture.caption || picture.filename}
+                        fill
+                        unoptimized
+                        className="object-cover"
+                      />
+                    )}
+                    <span className="absolute inset-x-0 bottom-0 bg-background/85 px-3 py-2 text-xs font-medium">
+                      {picture.mime_type.startsWith("video/")
+                        ? "Play video"
+                        : "Open full preview"}
+                    </span>
+                  </Button>
                   <div className="space-y-2 p-3">
                     <p className="truncate text-sm font-medium">
                       {picture.filename}
@@ -336,21 +365,21 @@ function PictureManager({
           </div>
         ) : (
           <p className="rounded-xl border border-dashed p-6 text-center text-muted-foreground">
-            No picture samples have been added.
+            No media files have been added.
           </p>
         )}
         {canAdd && remaining > 0 && (
           <div className="space-y-2 rounded-xl border p-4">
-            <Label>Add pictures · {remaining} remaining</Label>
+            <Label>Add images or videos · {remaining} remaining</Label>
             <Input
               type="file"
-              accept="image/jpeg,image/png,image/webp"
+              accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"
               multiple
               onChange={(event) => chooseFiles(event.target.files)}
             />
             {files.length > 0 && (
               <p className="text-sm text-muted-foreground">
-                {files.length} picture{files.length === 1 ? "" : "s"} selected
+                {files.length} media file{files.length === 1 ? "" : "s"} selected
               </p>
             )}
           </div>
@@ -358,7 +387,7 @@ function PictureManager({
         {confirmingDelete ? (
           <div className="rounded-xl border border-destructive-border bg-destructive-subtle p-4 text-destructive-content">
             <p className="font-medium">
-              Remove {selected.length} picture sample
+              Remove {selected.length} media file
               {selected.length === 1 ? "" : "s"}?
             </p>
             <p className="mt-1 text-sm">
@@ -392,11 +421,49 @@ function PictureManager({
             ))}
           {canAdd && files.length > 0 && !confirmingDelete && (
             <Button disabled={pending} aria-busy={pending} onClick={upload}>
-              {pending ? "Uploading…" : "Add pictures"}
+              {pending ? "Uploading…" : "Add media"}
             </Button>
           )}
         </DialogFooter>
       </DialogContent>
+      <Dialog
+        open={Boolean(preview)}
+        onOpenChange={(nextOpen) => !nextOpen && setPreview(null)}
+      >
+        <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-5xl">
+          <DialogHeader>
+            <DialogTitle>Media preview</DialogTitle>
+            <DialogDescription>
+              {preview?.mime_type.startsWith("video/")
+                ? "Play the video using the controls below."
+                : "Use the controls to zoom, reset, and drag the image to pan."}
+            </DialogDescription>
+          </DialogHeader>
+          {preview && (
+            <>
+              <MediaPreview media={preview} />
+              {item.images.length > 1 && (
+                <div className="flex justify-between gap-2">
+                  <Button
+                    variant="outline"
+                    onClick={() => movePreview(-1)}
+                    disabled={previewIndex <= 0}
+                  >
+                    <ChevronLeft className="size-4" /> Previous
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => movePreview(1)}
+                    disabled={previewIndex === item.images.length - 1}
+                  >
+                    Next <ChevronRight className="size-4" />
+                  </Button>
+                </div>
+              )}
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </Dialog>
   );
 }
