@@ -901,6 +901,9 @@ function ClientQuotationForm({
   quotation?: ClientQuotation;
 }) {
   const formRef = useRef<HTMLFormElement>(null);
+  const [dialogContent, setDialogContent] = useState<HTMLDivElement | null>(
+    null,
+  );
   const [open, setOpen] = useState(false);
   const [review, setReview] = useState(false);
   const [pending, start] = useTransition();
@@ -960,7 +963,10 @@ function ClientQuotationForm({
             : "Create quotation"}
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto backdrop-blur-md">
+      <DialogContent
+        ref={setDialogContent}
+        className="max-h-[90vh] max-w-4xl overflow-y-auto backdrop-blur-md"
+      >
         <form
           ref={formRef}
           onSubmit={(e) => {
@@ -1051,6 +1057,7 @@ function ClientQuotationForm({
                 <div className="grid gap-4 md:grid-cols-2">
                   <Field label="Tracked item">
                     <QuotationItemPicker
+                      dialogContent={dialogContent}
                       value={line.item}
                       items={eligible}
                       onSelect={(value) => {
@@ -1386,10 +1393,12 @@ function QuotationDateField({
 }
 
 function QuotationItemPicker({
+  dialogContent,
   value,
   items,
   onSelect,
 }: {
+  dialogContent: HTMLDivElement | null;
   value: string;
   items: RequestedItem[];
   onSelect: (value: string) => void;
@@ -1416,14 +1425,21 @@ function QuotationItemPicker({
             : "Search and select item"}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-[min(28rem,85vw)] p-2" align="start">
+      <PopoverContent
+        portalContainer={dialogContent}
+        collisionBoundary={dialogContent}
+        collisionPadding={8}
+        className="flex max-h-[var(--radix-popover-content-available-height)] w-[min(28rem,85vw)] flex-col p-2"
+        align="start"
+      >
         <Input
+          className="shrink-0"
           aria-label="Search tracked items"
           placeholder="Search by name, code or description"
           value={search}
           onChange={(event) => setSearch(event.target.value)}
         />
-        <div className="mt-2 max-h-64 overflow-y-auto">
+        <div className="mt-2 max-h-64 min-h-0 overflow-y-auto overscroll-contain">
           {filtered.map((item) => (
             <Button
               key={item.id}
