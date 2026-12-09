@@ -11,6 +11,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
@@ -66,50 +74,135 @@ function LockedField({ label, value }: { label: string; value: string }) {
   );
 }
 
-function CropPreview({
+function CropDialog({
   file,
-  onCropped,
+  onSave,
+  onOpenChange,
 }: {
   file: File;
-  onCropped: (file: File) => Promise<void>;
+  onSave: (file: File) => Promise<boolean>;
+  onOpenChange: (open: boolean) => void;
 }) {
   const source = useMemo(() => URL.createObjectURL(file), [file]);
   const [zoom, setZoom] = useState(1);
-  const [processing, setProcessing] = useState(false);
+  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const [imageSize, setImageSize] = useState({ width: 0, height: 0 });
+  const [viewportSize, setViewportSize] = useState(320);
+  const [saving, setSaving] = useState(false);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const imageRef = useRef<HTMLImageElement>(null);
+  const dragRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    offsetX: number;
+    offsetY: number;
+  } | null>(null);
 
   useEffect(() => {
     return () => URL.revokeObjectURL(source);
   }, [source]);
 
-  async function crop() {
-    setProcessing(true);
-    try {
-      const image = new Image();
-      image.src = source;
-      await new Promise<void>((resolve, reject) => {
-        image.onload = () => resolve();
-        image.onerror = reject;
-      });
+  useEffect(() => {
+    if (!viewportRef.current) return;
+    const observer = new ResizeObserver(([entry]) => {
+      setViewportSize(entry.contentRect.width);
+    });
+    observer.observe(viewportRef.current);
+    return () => observer.disconnect();
+  }, []);
 
-      const square = Math.min(image.naturalWidth, image.naturalHeight) / zoom;
+  const aspect = imageSize.width / imageSize.height;
+  const imageWidth = imageSize.width
+    ? (aspect >= 1 ? aspect * 100 : 100) * zoom
+    : 100;
+  const imageHeight = imageSize.height
+    ? (aspect >= 1 ? 100 : (1 / aspect) * 100) * zoom
+    : 100;
+
+  function constrainOffset(next: { x: number; y: number }) {
+    const renderedWidth = (imageWidth / 100) * viewportSize;
+    const renderedHeight = (imageHeight / 100) * viewportSize;
+    return {
+      x: Math.max(
+        -(renderedWidth - viewportSize) / 2,
+        Math.min((renderedWidth - viewportSize) / 2, next.x),
+      ),
+      y: Math.max(
+        -(renderedHeight - viewportSize) / 2,
+        Math.min((renderedHeight - viewportSize) / 2, next.y),
+      ),
+    };
+  }
+
+  function handlePointerDown(event: React.PointerEvent<HTMLDivElement>) {
+    if (saving) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    dragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      offsetX: offset.x,
+      offsetY: offset.y,
+    };
+  }
+
+  function handlePointerMove(event: React.PointerEvent<HTMLDivElement>) {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    setOffset(
+      constrainOffset({
+        x: drag.offsetX + event.clientX - drag.startX,
+        y: drag.offsetY + event.clientY - drag.startY,
+      }),
+    );
+  }
+
+  function handlePointerUp(event: React.PointerEvent<HTMLDivElement>) {
+    if (dragRef.current?.pointerId === event.pointerId) {
+      dragRef.current = null;
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+  }
+
+  function handleZoomChange(value: number) {
+    setZoom(value);
+    setOffset(constrainOffset(offset));
+  }
+
+  async function saveCrop() {
+    if (!imageRef.current || !imageSize.width || saving) return;
+    setSaving(true);
+    try {
+      const scale = viewportSize / Math.min(imageSize.width, imageSize.height);
+      const sourceSize = Math.min(imageSize.width, imageSize.height) / zoom;
+      const centerX = imageSize.width / 2 - offset.x / (scale * zoom);
+      const centerY = imageSize.height / 2 - offset.y / (scale * zoom);
+      const sourceX = Math.max(
+        0,
+        Math.min(imageSize.width - sourceSize, centerX - sourceSize / 2),
+      );
+      const sourceY = Math.max(
+        0,
+        Math.min(imageSize.height - sourceSize, centerY - sourceSize / 2),
+      );
       const canvas = document.createElement("canvas");
       canvas.width = 512;
       canvas.height = 512;
       const context = canvas.getContext("2d");
       if (!context) return;
-
       context.drawImage(
-        image,
-        (image.naturalWidth - square) / 2,
-        (image.naturalHeight - square) / 2,
-        square,
-        square,
+        imageRef.current,
+        sourceX,
+        sourceY,
+        sourceSize,
+        sourceSize,
         0,
         0,
         512,
         512,
       );
-      await new Promise<void>((resolve, reject) => {
+      const saved = await new Promise<boolean>((resolve, reject) => {
         canvas.toBlob(
           async (blob) => {
             if (!blob) {
@@ -117,12 +210,13 @@ function CropPreview({
               return;
             }
             try {
-              await onCropped(
-                new File([blob], "profile-picture.webp", {
-                  type: "image/webp",
-                }),
+              resolve(
+                await onSave(
+                  new File([blob], "profile-picture.webp", {
+                    type: "image/webp",
+                  }),
+                ),
               );
-              resolve();
             } catch (error) {
               reject(error);
             }
@@ -131,49 +225,114 @@ function CropPreview({
           0.86,
         );
       });
+      if (saved) onOpenChange(false);
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "The cropped image could not be prepared.",
+      );
     } finally {
-      setProcessing(false);
+      setSaving(false);
     }
   }
 
   return (
-    <div className="space-y-4">
-      <div className="mx-auto size-56 overflow-hidden rounded-full border-4 border-primary/20 bg-muted">
-        {source ? (
-          <img
-            src={source}
-            alt="Profile picture preview"
-            className="size-full object-cover"
-            style={{ transform: `scale(${zoom})` }}
+    <Dialog open onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>Adjust profile picture</DialogTitle>
+          <DialogDescription>
+            Drag the image to position it inside the fixed square crop.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_8rem] md:items-start">
+          <div
+            ref={viewportRef}
+            className="mx-auto aspect-square w-full max-w-80 cursor-grab touch-none overflow-hidden rounded-lg bg-slate-950 active:cursor-grabbing"
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
+            onPointerCancel={handlePointerUp}
+          >
+            {source ? (
+              <img
+                ref={imageRef}
+                src={source}
+                alt="Profile picture crop"
+                draggable={false}
+                onLoad={(event) =>
+                  setImageSize({
+                    width: event.currentTarget.naturalWidth,
+                    height: event.currentTarget.naturalHeight,
+                  })
+                }
+                className="pointer-events-none absolute left-1/2 top-1/2 max-w-none select-none"
+                style={{
+                  width: `${imageWidth}%`,
+                  height: `${imageHeight}%`,
+                  transform: `translate(calc(-50% + ${offset.x}px), calc(-50% + ${offset.y}px))`,
+                }}
+              />
+            ) : null}
+            <div className="pointer-events-none absolute inset-0 rounded-lg ring-2 ring-white/80" />
+          </div>
+          <div className="space-y-3 text-center">
+            <p className="text-sm font-medium">Preview</p>
+            <div className="relative mx-auto size-24 overflow-hidden rounded-full border-4 border-primary/20 bg-muted">
+              {source ? (
+                <img
+                  src={source}
+                  alt="Cropped profile picture preview"
+                  draggable={false}
+                  className="pointer-events-none absolute left-1/2 top-1/2 max-w-none select-none"
+                  style={{
+                    width: `${imageWidth}%`,
+                    height: `${imageHeight}%`,
+                    transform: `translate(calc(-50% + ${(offset.x / viewportSize) * 96}px), calc(-50% + ${(offset.y / viewportSize) * 96}px))`,
+                  }}
+                />
+              ) : null}
+            </div>
+          </div>
+        </div>
+        <label
+          className="space-y-2 text-sm font-medium"
+          htmlFor="profile-picture-zoom"
+        >
+          Zoom
+          <input
+            id="profile-picture-zoom"
+            type="range"
+            min="1"
+            max="3"
+            step="0.1"
+            value={zoom}
+            onChange={(event) => handleZoomChange(Number(event.target.value))}
+            disabled={saving}
+            className="w-full"
           />
-        ) : null}
-      </div>
-      <label
-        className="block text-sm font-medium"
-        htmlFor="profile-picture-zoom"
-      >
-        Zoom
-      </label>
-      <input
-        id="profile-picture-zoom"
-        type="range"
-        min="1"
-        max="3"
-        step="0.1"
-        value={zoom}
-        onChange={(event) => setZoom(Number(event.target.value))}
-        className="w-full"
-      />
-      <Button
-        type="button"
-        onClick={() => void crop()}
-        className="w-full"
-        disabled={processing}
-      >
-        {processing ? <Loader2 className="mr-2 size-4 animate-spin" /> : null}
-        {processing ? "Saving picture..." : "Use cropped picture"}
-      </Button>
-    </div>
+        </label>
+        <DialogFooter>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+            disabled={saving}
+          >
+            Cancel
+          </Button>
+          <Button
+            type="button"
+            onClick={() => void saveCrop()}
+            disabled={saving || !imageSize.width}
+          >
+            {saving ? <Loader2 className="mr-2 size-4 animate-spin" /> : null}
+            {saving ? "Saving picture..." : "Save picture"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -231,7 +390,7 @@ export default function ProfilePageClient({
     }
   }
 
-  async function uploadPicture(file: File) {
+  async function uploadPicture(file: File): Promise<boolean> {
     setPictureSaving(true);
     try {
       const data = new FormData();
@@ -248,12 +407,14 @@ export default function ProfilePageClient({
       setUser(result);
       setSelectedFile(null);
       toast.success("Profile picture updated.");
+      return true;
     } catch (error) {
       toast.error(
         error instanceof Error
           ? error.message
           : "Profile picture could not be saved.",
       );
+      return false;
     } finally {
       setPictureSaving(false);
     }
@@ -371,12 +532,13 @@ export default function ProfilePageClient({
             ) : null}
           </div>
           {selectedFile ? (
-            <div className="mt-6 max-w-sm">
-              <CropPreview
-                file={selectedFile}
-                onCropped={(file) => uploadPicture(file)}
-              />
-            </div>
+            <CropDialog
+              file={selectedFile}
+              onSave={uploadPicture}
+              onOpenChange={(open) => {
+                if (!open) setSelectedFile(null);
+              }}
+            />
           ) : null}
         </section>
 
