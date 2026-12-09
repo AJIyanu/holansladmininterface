@@ -9,7 +9,6 @@ import { setAccessTokenCookie } from "@/lib/auth-tokens";
 export async function GET() {
   const result = await authenticatedRouteFetch("/account/me/profile-picture/", {
     method: "GET",
-    headers: { Accept: "image/webp" },
   });
   if (result.errorResponse) return result.errorResponse;
   if (!result.response)
