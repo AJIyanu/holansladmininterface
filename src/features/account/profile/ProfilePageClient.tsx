@@ -71,52 +71,69 @@ function CropPreview({
   onCropped,
 }: {
   file: File;
-  onCropped: (file: File) => void;
+  onCropped: (file: File) => Promise<void>;
 }) {
   const source = useMemo(() => URL.createObjectURL(file), [file]);
   const [zoom, setZoom] = useState(1);
+  const [processing, setProcessing] = useState(false);
 
   useEffect(() => {
     return () => URL.revokeObjectURL(source);
   }, [source]);
 
   async function crop() {
-    const image = new Image();
-    image.src = source;
-    await new Promise<void>((resolve, reject) => {
-      image.onload = () => resolve();
-      image.onerror = reject;
-    });
+    setProcessing(true);
+    try {
+      const image = new Image();
+      image.src = source;
+      await new Promise<void>((resolve, reject) => {
+        image.onload = () => resolve();
+        image.onerror = reject;
+      });
 
-    const square = Math.min(image.naturalWidth, image.naturalHeight) / zoom;
-    const canvas = document.createElement("canvas");
-    canvas.width = 512;
-    canvas.height = 512;
-    const context = canvas.getContext("2d");
-    if (!context) return;
+      const square = Math.min(image.naturalWidth, image.naturalHeight) / zoom;
+      const canvas = document.createElement("canvas");
+      canvas.width = 512;
+      canvas.height = 512;
+      const context = canvas.getContext("2d");
+      if (!context) return;
 
-    context.drawImage(
-      image,
-      (image.naturalWidth - square) / 2,
-      (image.naturalHeight - square) / 2,
-      square,
-      square,
-      0,
-      0,
-      512,
-      512,
-    );
-    canvas.toBlob(
-      (blob) => {
-        if (blob) {
-          onCropped(
-            new File([blob], "profile-picture.webp", { type: "image/webp" }),
-          );
-        }
-      },
-      "image/webp",
-      0.86,
-    );
+      context.drawImage(
+        image,
+        (image.naturalWidth - square) / 2,
+        (image.naturalHeight - square) / 2,
+        square,
+        square,
+        0,
+        0,
+        512,
+        512,
+      );
+      await new Promise<void>((resolve, reject) => {
+        canvas.toBlob(
+          async (blob) => {
+            if (!blob) {
+              reject(new Error("The cropped image could not be prepared."));
+              return;
+            }
+            try {
+              await onCropped(
+                new File([blob], "profile-picture.webp", {
+                  type: "image/webp",
+                }),
+              );
+              resolve();
+            } catch (error) {
+              reject(error);
+            }
+          },
+          "image/webp",
+          0.86,
+        );
+      });
+    } finally {
+      setProcessing(false);
+    }
   }
 
   return (
@@ -147,8 +164,14 @@ function CropPreview({
         onChange={(event) => setZoom(Number(event.target.value))}
         className="w-full"
       />
-      <Button type="button" onClick={() => void crop()} className="w-full">
-        Use cropped picture
+      <Button
+        type="button"
+        onClick={() => void crop()}
+        className="w-full"
+        disabled={processing}
+      >
+        {processing ? <Loader2 className="mr-2 size-4 animate-spin" /> : null}
+        {processing ? "Saving picture..." : "Use cropped picture"}
       </Button>
     </div>
   );
@@ -351,7 +374,7 @@ export default function ProfilePageClient({
             <div className="mt-6 max-w-sm">
               <CropPreview
                 file={selectedFile}
-                onCropped={(file) => void uploadPicture(file)}
+                onCropped={(file) => uploadPicture(file)}
               />
             </div>
           ) : null}
