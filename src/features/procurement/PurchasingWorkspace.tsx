@@ -33,6 +33,7 @@ import {
   createPurchasingRecord,
 } from "./actions";
 import { formatDate } from "./format";
+import { TrackedItemPicker } from "./TrackedItemPicker";
 import type {
   ItemVerdict,
   Option,
@@ -413,6 +414,9 @@ function PurchaseItemStatusDialog({
 
 function CreateRecordDialog(props: Props) {
   const [open, setOpen] = useState(false);
+  const [dialogContent, setDialogContent] = useState<HTMLDivElement | null>(
+    null,
+  );
   const [review, setReview] = useState(false);
   const [pending, startTransition] = useTransition();
   const [client, setClient] = useState("");
@@ -605,7 +609,10 @@ function CreateRecordDialog(props: Props) {
           {titles[props.mode].title.replace(/s$/, "")}
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent
+        ref={setDialogContent}
+        className="max-h-[90vh] overflow-y-auto sm:max-w-2xl"
+      >
         <DialogHeader>
           <DialogTitle>
             {review
@@ -651,15 +658,15 @@ function CreateRecordDialog(props: Props) {
               />
             )}
             {props.mode !== "item-verdicts" && (
-              <SelectField
-                label="Tracked item"
-                value={item}
-                setValue={chooseItem}
-                options={props.items.map((row) => ({
-                  id: row.id,
-                  label: `${row.name} · ${row.code}`,
-                }))}
-              />
+              <div className="space-y-2">
+                <Label>Tracked item</Label>
+                <TrackedItemPicker
+                  dialogContent={dialogContent}
+                  value={item}
+                  items={props.items}
+                  onSelect={chooseItem}
+                />
+              </div>
             )}
             {props.mode === "item-verdicts" && (
               <SelectField

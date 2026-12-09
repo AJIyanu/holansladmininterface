@@ -176,7 +176,7 @@ export default function ProfilePageClient({
     date_of_birth: profile?.date_of_birth ?? "",
     nationality: profile?.nationality ?? "",
   });
-  const pictureUrl = getProfilePictureUrl(profile);
+  const pictureUrl = getProfilePictureUrl(user);
 
   function setField(name: keyof EditableProfile, value: string) {
     setForm((current) => ({ ...current, [name]: value }));

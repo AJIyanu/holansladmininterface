@@ -44,7 +44,7 @@ export default function DashboardUserMenu() {
 
   const displayName = getUserDisplayName(user);
   const primaryRole = getPrimaryRole(user);
-  const profilePictureUrl = getProfilePictureUrl(user.profile);
+  const profilePictureUrl = getProfilePictureUrl(user);
 
   function handleLogout() {
     if (pending) return;
