@@ -63,9 +63,12 @@ week/month/quarter/year selector drives a Procurement activity trend and snapsho
 deliveries, items received, issued client quotations, rejection verdicts, new
 requests, items open beyond 30 days, request-to-delivery comparison and client
 demand. The browser calls a protected Next route; that route uses the shared
-refresh-aware server helper for Django data and degrades task, notification and
-approval counts independently. Procurement panels and links remain hidden without
-the matching backend-provided permissions.
+refresh-aware server helper once for Django's permission-shaped
+`/account/dashboard-overview/` response. Django omits task, approval and Procurement
+sections when their staff scope or permission is absent; the frontend renders only
+returned sections. An included zero means authorized with no matching records.
+Procurement panels and links remain hidden without the matching backend-provided
+permissions.
 
 The former Purchase Orders, Purchasing and Delivery & Rejections groups
 are consolidated into **Purchasing**, with active Purchase Orders, Purchases,

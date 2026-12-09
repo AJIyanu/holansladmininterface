@@ -20,6 +20,8 @@ export interface UserProfile {
   sex?: string;
   date_of_birth?: string | null;
   nationality?: string;
+  profile_picture_url?: string | null;
+  profile_picture_updated_at?: string | null;
   department?:
     | {
         id: string;
@@ -28,6 +30,20 @@ export interface UserProfile {
       }
     | string
     | null;
+  reports_to?: {
+    user: {
+      first_name: string;
+      last_name: string;
+    };
+  } | null;
+}
+
+export function getProfilePictureUrl(
+  profile: UserProfile | null,
+): string | null {
+  if (!profile?.profile_picture_url) return null;
+  const updated = profile.profile_picture_updated_at;
+  return `/api/account/profile-picture${updated ? `?v=${encodeURIComponent(updated)}` : ""}`;
 }
 
 export function getDepartmentLabel(profile: UserProfile | null): string {
@@ -48,6 +64,7 @@ export interface CurrentUser {
   first_name: string;
   last_name: string;
   is_staff: boolean;
+  is_active: boolean;
   is_superuser: boolean;
   can_view_system_health?: boolean;
   roles: UserRole[];

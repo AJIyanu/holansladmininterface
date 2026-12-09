@@ -47,8 +47,12 @@ import type {
 } from "@/features/procurement/analytics-types";
 
 type OverviewResponse = {
-  analytics: AnalyticsResponse;
-  cards: { tasks: number; notifications: number; approvals: number };
+  analytics?: AnalyticsResponse;
+  cards: {
+    tasks?: number;
+    notifications: number;
+    approvals?: number;
+  };
 };
 
 const ranges: Array<{ value: AnalyticsRange; label: string }> = [
@@ -126,7 +130,7 @@ export function OverviewDashboard() {
     "procurement.itemtracker.view",
   );
   const canApprove = hasPermission(user, "procurement.invoicerequest.approve");
-  const snapshot = data?.analytics.procurement_snapshot;
+  const snapshot = data?.analytics?.procurement_snapshot;
 
   function changeRange(nextRange: AnalyticsRange) {
     setLoading(true);
@@ -149,7 +153,7 @@ export function OverviewDashboard() {
       detail: "Active assignments",
       href: "/dashboard/tasks",
       icon: ClipboardList,
-      visible: true,
+      visible: !data || data.cards.tasks !== undefined,
     },
     {
       label: "Notifications",
@@ -165,7 +169,7 @@ export function OverviewDashboard() {
       detail: "Queued invoice requests",
       href: "/dashboard/ledger/ledgers/sales/queued-requests",
       icon: CheckCheck,
-      visible: canApprove,
+      visible: canApprove && (!data || data.cards.approvals !== undefined),
     },
     {
       label: "Deliveries",
@@ -173,15 +177,15 @@ export function OverviewDashboard() {
       detail: `In the selected ${range}`,
       href: "/dashboard/procurement/purchasing/waybills",
       icon: PackageCheck,
-      visible: canViewProcurement,
+      visible: canViewProcurement && (!data || data.analytics !== undefined),
     },
     {
       label: "Open items",
-      value: data?.analytics.cards.active ?? 0,
+      value: data?.analytics?.cards.active ?? 0,
       detail: `${snapshot?.aged_open_items ?? 0} older than 30 days`,
       href: "/dashboard/procurement/requesttracks/items?status=OPEN",
       icon: FileCheck2,
-      visible: canViewProcurement,
+      visible: canViewProcurement && (!data || data.analytics !== undefined),
     },
   ].filter((card) => card.visible);
 
@@ -245,26 +249,28 @@ export function OverviewDashboard() {
               <Badge variant="outline">{departmentLabel}</Badge>
             )}
             <Badge variant="outline">{dateLabel}</Badge>
-            {data?.analytics.cache?.cached_at && (
+            {data?.analytics?.cache?.cached_at && (
               <Badge variant="outline">Operational data</Badge>
             )}
           </div>
         </div>
-        <div
-          className="flex flex-wrap gap-2"
-          aria-label="Overview reporting period"
-        >
-          {ranges.map((option) => (
-            <Button
-              key={option.value}
-              size="sm"
-              variant={range === option.value ? "default" : "outline"}
-              onClick={() => changeRange(option.value)}
-            >
-              {option.label}
-            </Button>
-          ))}
-        </div>
+        {canViewProcurement && (
+          <div
+            className="flex flex-wrap gap-2"
+            aria-label="Overview reporting period"
+          >
+            {ranges.map((option) => (
+              <Button
+                key={option.value}
+                size="sm"
+                variant={range === option.value ? "default" : "outline"}
+                onClick={() => changeRange(option.value)}
+              >
+                {option.label}
+              </Button>
+            ))}
+          </div>
+        )}
       </header>
 
       <section
@@ -324,7 +330,7 @@ export function OverviewDashboard() {
             </Button>
           </CardContent>
         </Card>
-      ) : canViewProcurement ? (
+      ) : data.analytics ? (
         <>
           <Card>
             <CardHeader>

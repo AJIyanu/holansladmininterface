@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 
 import { useUser } from "@/components/UserProvider";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -25,7 +25,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { getPrimaryRole, getUserDisplayName } from "@/types/auth";
+import {
+  getPrimaryRole,
+  getProfilePictureUrl,
+  getUserDisplayName,
+} from "@/types/auth";
 
 function getInitials(firstName: string, lastName: string): string {
   const initials = `${firstName.charAt(0)}${lastName.charAt(0)}`;
@@ -40,6 +44,7 @@ export default function DashboardUserMenu() {
 
   const displayName = getUserDisplayName(user);
   const primaryRole = getPrimaryRole(user);
+  const profilePictureUrl = getProfilePictureUrl(user.profile);
 
   function handleLogout() {
     if (pending) return;
@@ -78,6 +83,9 @@ export default function DashboardUserMenu() {
             <Loader2 aria-hidden="true" className="motion-safe:animate-spin" />
           ) : (
             <Avatar className="size-8">
+              {profilePictureUrl ? (
+                <AvatarImage src={profilePictureUrl} alt="" />
+              ) : null}
               <AvatarFallback className="bg-[#0B4F8A] text-xs font-semibold text-white">
                 {getInitials(user.first_name, user.last_name)}
               </AvatarFallback>

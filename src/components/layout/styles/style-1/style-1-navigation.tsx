@@ -1,6 +1,7 @@
 "use client";
 
 import { PendingLink } from "@/components/ui/pending-link";
+import { useState } from "react";
 import { usePathname } from "next/navigation";
 import { ChevronDown } from "lucide-react";
 
@@ -37,6 +38,10 @@ function isRouteActive(pathname: string, href?: string): boolean {
   }
 
   return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+function groupKey(section: NavigationSection, item: NavigationItem) {
+  return JSON.stringify([section.title, item.title]);
 }
 
 function NavigationLink({
@@ -112,10 +117,14 @@ function NavigationLink({
 function NavigationGroup({
   item,
   collapsed,
+  open,
+  onOpenChange,
   onNavigate,
 }: {
   item: NavigationItem;
   collapsed: boolean;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   onNavigate?: () => void;
 }) {
   const pathname = usePathname();
@@ -172,7 +181,7 @@ function NavigationGroup({
   }
 
   return (
-    <Collapsible defaultOpen={containsActiveRoute}>
+    <Collapsible open={open} onOpenChange={onOpenChange}>
       <CollapsibleTrigger
         className={cn(
           "group flex h-11 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors",
@@ -221,6 +230,26 @@ export default function StyleOneNavigation({
   collapsed = false,
   onNavigate,
 }: StyleOneNavigationProps) {
+  const pathname = usePathname();
+  const activeGroup = navigation
+    .flatMap((section) =>
+      section.items.map((item) => ({
+        item,
+        key: groupKey(section, item),
+      })),
+    )
+    .find(({ item }) =>
+      item.children?.some((child) => isRouteActive(pathname, child.href)),
+    )?.key;
+  const [expansion, setExpansion] = useState({
+    activeGroup,
+    openGroup: activeGroup,
+  });
+
+  if (activeGroup !== expansion.activeGroup) {
+    setExpansion({ activeGroup, openGroup: activeGroup });
+  }
+
   return (
     <nav className="space-y-6">
       {navigation.map((section, sectionIndex) => (
@@ -245,6 +274,13 @@ export default function StyleOneNavigation({
                   key={item.title}
                   item={item}
                   collapsed={collapsed}
+                  open={expansion.openGroup === groupKey(section, item)}
+                  onOpenChange={(open) =>
+                    setExpansion({
+                      activeGroup,
+                      openGroup: open ? groupKey(section, item) : undefined,
+                    })
+                  }
                   onNavigate={onNavigate}
                 />
               ) : (
