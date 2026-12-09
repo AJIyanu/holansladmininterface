@@ -98,9 +98,19 @@ function CropDialog({
     offsetX: number;
     offsetY: number;
   } | null>(null);
+  const revokeTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
-    return () => URL.revokeObjectURL(source);
+    if (revokeTimerRef.current !== null) {
+      window.clearTimeout(revokeTimerRef.current);
+      revokeTimerRef.current = null;
+    }
+    return () => {
+      revokeTimerRef.current = window.setTimeout(() => {
+        URL.revokeObjectURL(source);
+        revokeTimerRef.current = null;
+      }, 0);
+    };
   }, [source]);
 
   useEffect(() => {
@@ -249,7 +259,7 @@ function CropDialog({
         <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_8rem] md:items-start">
           <div
             ref={viewportRef}
-            className="mx-auto aspect-square w-full max-w-80 cursor-grab touch-none overflow-hidden rounded-lg bg-slate-950 active:cursor-grabbing"
+            className="relative mx-auto aspect-square w-full max-w-80 cursor-grab touch-none overflow-hidden rounded-lg border-2 border-white/90 bg-slate-950 shadow-inner active:cursor-grabbing"
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
@@ -275,7 +285,7 @@ function CropDialog({
                 }}
               />
             ) : null}
-            <div className="pointer-events-none absolute inset-0 rounded-lg ring-2 ring-white/80" />
+            <div className="pointer-events-none absolute inset-0 rounded-md border-2 border-white/90" />
           </div>
           <div className="space-y-3 text-center">
             <p className="text-sm font-medium">Preview</p>
@@ -313,7 +323,7 @@ function CropDialog({
             className="w-full"
           />
         </label>
-        <DialogFooter>
+        <DialogFooter className="sticky bottom-0 z-10 -mx-6 -mb-6 border-t bg-blue-200 px-6 py-4">
           <Button
             type="button"
             variant="outline"
