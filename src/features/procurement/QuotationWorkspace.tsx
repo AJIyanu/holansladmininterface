@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { PendingLink } from "@/components/ui/pending-link";
 import { format } from "date-fns";
 import { toast } from "sonner";
@@ -11,7 +11,19 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { Download, Mail, Pencil, Plus, Printer, Trash2 } from "lucide-react";
+import {
+  ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  Expand,
+  Loader2,
+  Mail,
+  Pencil,
+  Plus,
+  Printer,
+  Trash2,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -33,6 +45,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   createClientQuotation,
   createSupplierQuote,
@@ -41,6 +54,7 @@ import {
   emailClientQuotation,
   issueClientQuotation,
   removeClientQuotationDocument,
+  removeSupplierQuoteItemImage,
 } from "./actions";
 import { TrackedItemPicker } from "./TrackedItemPicker";
 import type {
@@ -90,9 +104,14 @@ export function SupplierQuotesWorkspace({
         {quotes.map((quote) => (
           <article
             key={quote.id}
-            className="rounded-2xl border bg-card p-5 shadow-sm"
+            className="relative rounded-2xl border bg-card p-5 shadow-sm transition hover:border-primary/40 hover:shadow-md"
           >
-            <div className="flex items-start justify-between gap-4">
+            <PendingLink
+              href={`/dashboard/procurement/supplier-quotations/${quote.id}`}
+              className="absolute inset-0 rounded-2xl"
+              aria-label={`View supplier quotation from ${quote.supplier_name}`}
+            />
+            <div className="pointer-events-none flex items-start justify-between gap-4">
               <div>
                 <h2 className="font-heading text-lg font-bold">
                   {quote.supplier_name}
@@ -106,7 +125,7 @@ export function SupplierQuotesWorkspace({
                 {quote.received_via.replaceAll("_", " ")}
               </span>
             </div>
-            <div className="mt-4 space-y-2">
+            <div className="pointer-events-none mt-4 space-y-2">
               {quote.items.map((line) => (
                 <div
                   key={line.id}
@@ -127,9 +146,9 @@ export function SupplierQuotesWorkspace({
                 </div>
               ))}
             </div>
-            <div className="mt-4 flex items-center justify-between text-sm text-muted-foreground">
+            <div className="pointer-events-none mt-4 flex items-center justify-between text-sm text-muted-foreground">
               <span>Recorded by {quote.created_by_name}</span>
-              <div className="flex items-center gap-2">
+              <div className="pointer-events-auto relative z-10 flex items-center gap-2">
                 {quote.has_attachment && (
                   <Link
                     prefetch={false}
@@ -159,6 +178,384 @@ export function SupplierQuotesWorkspace({
   );
 }
 
+export function SupplierQuoteDetail({
+  quote,
+  suppliers,
+  items,
+  canEdit,
+  canDownloadImages,
+  canPreviewImages,
+  canDeleteImages,
+}: {
+  quote: SupplierQuote;
+  suppliers: Option[];
+  items: RequestedItem[];
+  canEdit: boolean;
+  canDownloadImages: boolean;
+  canPreviewImages: boolean;
+  canDeleteImages: boolean;
+}) {
+  const images = quote.items.flatMap((line) =>
+    line.images.map((image) => ({ ...image, itemName: line.item_name })),
+  );
+  return (
+    <main className="space-y-6 p-4 md:p-6 lg:p-8">
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <PendingLink
+            href="/dashboard/procurement/supplier-quotations"
+            className="inline-flex items-center gap-2 text-sm font-medium text-primary"
+          >
+            <ArrowLeft className="size-4" /> Back to supplier quotes
+          </PendingLink>
+          <h1 className="mt-3 font-heading text-3xl font-bold">
+            {quote.supplier_reference || "Supplier quotation"}
+          </h1>
+          <p className="text-muted-foreground">{quote.supplier_name}</p>
+        </div>
+        {canEdit && (
+          <SupplierQuoteForm
+            suppliers={suppliers}
+            items={items}
+            quotation={quote}
+          />
+        )}
+      </header>
+
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(18rem,35%)_1fr]">
+        <div className="space-y-6">
+          <section className="rounded-2xl border bg-card p-5 shadow-sm">
+            <h2 className="font-heading text-xl font-semibold">
+              Quotation information
+            </h2>
+            <dl className="mt-4 space-y-3 text-sm">
+              <Detail label="Supplier" value={quote.supplier_name} />
+              <Detail
+                label="Supplier reference"
+                value={quote.supplier_reference || "Not provided"}
+              />
+              <Detail
+                label="Quotation date"
+                value={date(quote.quotation_date)}
+              />
+              <Detail label="Expires" value={date(quote.expires_on)} />
+              <Detail label="Currency" value={quote.currency} />
+              <Detail
+                label="Received through"
+                value={
+                  quote.received_via === "CUSTOM"
+                    ? quote.received_via_custom
+                    : quote.received_via.replaceAll("_", " ")
+                }
+              />
+              <Detail label="Recorded by" value={quote.created_by_name} />
+              <Detail
+                label="Recorded"
+                value={formatDateTime(quote.created_at)}
+              />
+              <Detail
+                label="Last updated"
+                value={formatDateTime(quote.updated_at)}
+              />
+            </dl>
+            {quote.supplier_contacts.length > 0 && (
+              <div className="mt-5 border-t pt-4">
+                <h3 className="font-medium">Supplier contacts</h3>
+                <div className="mt-2 space-y-2 text-sm">
+                  {quote.supplier_contacts.map((contact) => (
+                    <p
+                      key={contact.id}
+                      className="break-words text-muted-foreground"
+                    >
+                      <span className="font-medium text-foreground">
+                        {contact.label ||
+                          contact.method_type.replaceAll("_", " ")}
+                        {contact.is_primary ? " · Primary" : ""}:
+                      </span>{" "}
+                      {contact.value}
+                    </p>
+                  ))}
+                </div>
+              </div>
+            )}
+            {quote.notes && (
+              <div className="mt-5 border-t pt-4 text-sm">
+                <h3 className="font-medium">Notes</h3>
+                <p className="mt-1 whitespace-pre-wrap text-muted-foreground">
+                  {quote.notes}
+                </p>
+              </div>
+            )}
+            <div className="mt-5 space-y-3 border-t pt-4">
+              <h3 className="font-medium">Quoted items</h3>
+              {quote.items.map((line) => (
+                <div
+                  key={line.id}
+                  className="rounded-xl bg-muted/50 p-3 text-sm"
+                >
+                  <div className="flex justify-between gap-3">
+                    <span className="font-medium">{line.item_name}</span>
+                    <strong>{money(line.total, quote.currency)}</strong>
+                  </div>
+                  <p className="text-muted-foreground">
+                    {formatQuantity(line.quantity, line.unit)} at{" "}
+                    {money(line.unit_price, quote.currency)} each
+                  </p>
+                </div>
+              ))}
+            </div>
+          </section>
+          <SupplierImageCarousel
+            quoteId={quote.id}
+            images={images}
+            canDownload={canDownloadImages}
+            canPreview={canPreviewImages}
+            canDelete={canDeleteImages}
+          />
+        </div>
+        <SupplierDocumentCard quote={quote} />
+      </div>
+    </main>
+  );
+}
+
+function Detail({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="grid grid-cols-[8rem_1fr] gap-3">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="break-words font-medium">{value}</dd>
+    </div>
+  );
+}
+
+function SupplierDocumentCard({ quote }: { quote: SupplierQuote }) {
+  const [open, setOpen] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const preview = `/api/procurement/supplier-quotes/${quote.id}/attachment-preview`;
+  if (!quote.has_attachment)
+    return (
+      <section className="flex min-h-96 items-center justify-center rounded-2xl border bg-card p-8 text-center text-muted-foreground">
+        No quotation document was uploaded.
+      </section>
+    );
+  const pdf = quote.attachment_mime_type === "application/pdf";
+  const media = (large = false) => (
+    <div className={`relative w-full ${large ? "h-[78vh]" : "h-[70vh]"}`}>
+      {!loaded && <Skeleton className="absolute inset-0" />}
+      {pdf ? (
+        <iframe
+          src={preview}
+          title={quote.attachment_filename}
+          className="size-full rounded-xl border-0"
+          onLoad={() => setLoaded(true)}
+        />
+      ) : (
+        // The protected route returns the original private document bytes.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={preview}
+          alt={quote.attachment_filename}
+          className="size-full object-contain"
+          onLoad={() => setLoaded(true)}
+        />
+      )}
+    </div>
+  );
+  return (
+    <section className="rounded-2xl border bg-card p-4 shadow-sm md:p-5">
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="font-heading text-xl font-semibold">
+            Supplier document
+          </h2>
+          <p className="truncate text-sm text-muted-foreground">
+            {quote.attachment_filename}
+          </p>
+        </div>
+        <Button asChild size="icon" variant="outline">
+          <Link
+            href={`/api/procurement/supplier-quotes/${quote.id}/attachment`}
+            download
+            aria-label="Download supplier quotation document"
+          >
+            <Download />
+          </Link>
+        </Button>
+      </div>
+      <Button
+        type="button"
+        variant="ghost"
+        className="group relative block h-auto w-full cursor-zoom-in overflow-hidden rounded-xl bg-muted/30 p-0"
+        onClick={() => setOpen(true)}
+      >
+        {media()}
+        <span className="absolute bottom-4 right-4 rounded-full bg-background/90 p-3 shadow">
+          <Expand className="size-5" />
+        </span>
+      </Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="h-[94vh] max-w-[96vw] p-4 md:p-6">
+          <DialogHeader>
+            <DialogTitle>{quote.attachment_filename}</DialogTitle>
+          </DialogHeader>
+          {media(true)}
+        </DialogContent>
+      </Dialog>
+    </section>
+  );
+}
+
+type DetailImage = SupplierQuote["items"][number]["images"][number] & {
+  itemName: string;
+};
+
+function SupplierImageCarousel({
+  quoteId,
+  images,
+  canDownload,
+  canPreview,
+  canDelete,
+}: {
+  quoteId: string;
+  images: DetailImage[];
+  canDownload: boolean;
+  canPreview: boolean;
+  canDelete: boolean;
+}) {
+  const [index, setIndex] = useState(0);
+  const [open, setOpen] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const [pending, start] = useTransition();
+  if (!images.length)
+    return (
+      <section className="rounded-2xl border bg-card p-5 text-sm text-muted-foreground">
+        <h2 className="font-heading text-xl font-semibold text-foreground">
+          Supplier item images
+        </h2>
+        <p className="mt-3">No supplier item images were uploaded.</p>
+      </section>
+    );
+  if (!canPreview)
+    return (
+      <section className="rounded-2xl border bg-card p-5 text-sm text-muted-foreground">
+        <h2 className="font-heading text-xl font-semibold text-foreground">
+          Supplier item images
+        </h2>
+        <p className="mt-3">
+          You do not have permission to preview these images.
+        </p>
+      </section>
+    );
+  const image = images[Math.min(index, images.length - 1)];
+  const src = `/api/procurement/supplier-quote-item-images/${image.id}/preview`;
+  const picture = (large = false) => (
+    <div className={`relative w-full ${large ? "h-[76vh]" : "aspect-[4/3]"}`}>
+      {!loaded && <Skeleton className="absolute inset-0" />}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={src}
+        alt={image.caption || `${image.itemName} from supplier`}
+        className="size-full object-contain"
+        onLoad={() => setLoaded(true)}
+      />
+    </div>
+  );
+  const move = (next: number) => {
+    setLoaded(false);
+    setIndex((next + images.length) % images.length);
+  };
+  return (
+    <section className="rounded-2xl border bg-card p-5 shadow-sm">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h2 className="font-heading text-xl font-semibold">
+            Supplier item images
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            {image.itemName} · {index + 1} of {images.length}
+          </p>
+        </div>
+        <div className="flex gap-2">
+          {canDownload && (
+            <Button asChild size="icon" variant="outline">
+              <Link
+                href={`/api/procurement/supplier-quote-item-images/${image.id}/download`}
+                download
+                aria-label="Download supplier item image"
+              >
+                <Download />
+              </Link>
+            </Button>
+          )}
+          {canDelete && (
+            <Button
+              size="icon"
+              variant="destructive"
+              disabled={pending}
+              aria-label="Remove supplier item image"
+              onClick={() =>
+                start(async () => {
+                  const result = await removeSupplierQuoteItemImage(
+                    quoteId,
+                    image.id,
+                  );
+                  if (result.success) toast.success(result.message);
+                  else toast.error(result.message);
+                })
+              }
+            >
+              {pending ? <Loader2 className="animate-spin" /> : <Trash2 />}
+            </Button>
+          )}
+        </div>
+      </div>
+      <Button
+        type="button"
+        variant="ghost"
+        className="mt-4 block h-auto w-full cursor-zoom-in overflow-hidden rounded-xl bg-muted/30 p-0"
+        onClick={() => setOpen(true)}
+      >
+        {picture()}
+      </Button>
+      <div className="mt-3 flex items-center gap-2">
+        <Button size="icon" variant="outline" onClick={() => move(index - 1)}>
+          <ChevronLeft />
+        </Button>
+        <div className="flex flex-1 gap-2 overflow-x-auto py-1">
+          {images.map((row, rowIndex) => (
+            <Button
+              key={row.id}
+              type="button"
+              variant={rowIndex === index ? "default" : "outline"}
+              className="h-auto shrink-0 px-3 py-2"
+              onClick={() => move(rowIndex)}
+            >
+              {rowIndex + 1}
+            </Button>
+          ))}
+        </div>
+        <Button size="icon" variant="outline" onClick={() => move(index + 1)}>
+          <ChevronRight />
+        </Button>
+      </div>
+      <p className="mt-3 text-sm font-medium">
+        {image.caption || image.filename}
+      </p>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="h-[94vh] max-w-[96vw] p-4 md:p-6">
+          <DialogHeader>
+            <DialogTitle>{image.itemName}</DialogTitle>
+            <DialogDescription>
+              {image.caption || image.filename}
+            </DialogDescription>
+          </DialogHeader>
+          {picture(true)}
+        </DialogContent>
+      </Dialog>
+    </section>
+  );
+}
+
 function SupplierQuoteForm({
   suppliers,
   items,
@@ -174,6 +571,7 @@ function SupplierQuoteForm({
   const [pending, start] = useTransition();
   const [supplier, setSupplier] = useState(quotation?.supplier ?? "");
   const [channel, setChannel] = useState(quotation?.received_via ?? "EMAIL");
+  const [lineImages, setLineImages] = useState<Record<string, File[]>>({});
   const [lines, setLines] = useState(
     quotation?.items.map((line) => ({
       item: line.item,
@@ -433,6 +831,62 @@ function SupplierQuoteForm({
                         }
                       />
                     </Field>
+                    <Field label="Item images from supplier">
+                      <Input
+                        name={`item_images.${line.item}`}
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        multiple
+                        disabled={!line.item}
+                        onChange={(event) => {
+                          const files = Array.from(event.target.files ?? []);
+                          const existing =
+                            quotation?.items.find(
+                              (row) => row.item === line.item,
+                            )?.images.length ?? 0;
+                          if (existing + files.length > 5) {
+                            event.target.value = "";
+                            toast.error(
+                              "Each quoted item can have at most 5 images.",
+                            );
+                            return;
+                          }
+                          if (
+                            files.some((file) => file.size > 5 * 1024 * 1024)
+                          ) {
+                            event.target.value = "";
+                            toast.error(
+                              "Each supplier item image must be 5 MB or smaller.",
+                            );
+                            return;
+                          }
+                          setLineImages((current) => ({
+                            ...current,
+                            [line.item]: files,
+                          }));
+                        }}
+                      />
+                      <Input
+                        name={`item_image_caption.${line.item}`}
+                        placeholder="Optional image caption"
+                        disabled={!line.item}
+                      />
+                      {!!line.item &&
+                        quotation?.items
+                          .find((row) => row.item === line.item)
+                          ?.images.map((image) => (
+                            <div
+                              key={image.id}
+                              className="flex items-center gap-2 rounded-lg bg-muted/50 p-2 text-xs"
+                            >
+                              <LocalImagePreview
+                                src={`/api/procurement/supplier-quote-item-images/${image.id}/preview`}
+                                alt={image.caption || image.filename}
+                              />
+                              <span className="truncate">{image.filename}</span>
+                            </div>
+                          ))}
+                    </Field>
                   </div>
                   <label className="mt-4 flex items-center gap-2 text-sm">
                     <Checkbox
@@ -500,15 +954,51 @@ function SupplierQuoteForm({
               item(s)
             </p>
             {lines.map((line) => (
-              <p key={line.item}>
-                {chosen(line.item)?.name}:{" "}
-                {money(String(Number(line.quantity) * Number(line.unit_price)))}
-              </p>
+              <div key={line.item} className="space-y-2 rounded-xl border p-3">
+                <p>
+                  {chosen(line.item)?.name}:{" "}
+                  {money(
+                    String(Number(line.quantity) * Number(line.unit_price)),
+                  )}
+                </p>
+                {!!lineImages[line.item]?.length && (
+                  <div className="flex gap-2 overflow-x-auto">
+                    {lineImages[line.item].map((file) => (
+                      <LocalFilePreview
+                        key={`${file.name}-${file.size}`}
+                        file={file}
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
             ))}
           </Review>
         )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+function LocalImagePreview({ src, alt }: { src: string; alt: string }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={src} alt={alt} className="size-12 rounded-md object-cover" />
+  );
+}
+
+function LocalFilePreview({ file }: { file: File }) {
+  const [src] = useState(() => URL.createObjectURL(file));
+  useEffect(() => {
+    return () => URL.revokeObjectURL(src);
+  }, [src]);
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={src}
+      alt={file.name}
+      className="size-20 shrink-0 rounded-lg object-cover"
+    />
   );
 }
 

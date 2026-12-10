@@ -7,6 +7,9 @@ Keep one AGENTS.md in this repository.
 
 ## Frontend standards
 
+- Render all select fields with the shared shadcn `Select` from
+  `@/components/ui/select`. Select triggers use `bg-white/30 backdrop-blur-md`.
+
 - Keep full item references (`invoice-reference.serial-number`) in app/code for
   precise internal referencing. Client-facing invoice previews, PDFs and email
   attachments show only each item's S/N (1, 2, 3, …), alongside its description.
@@ -39,6 +42,20 @@ Keep one AGENTS.md in this repository.
   mobile restrictions as backend authorization.
 - Use approved semantic theme tokens and typography. Do not introduce unrelated
   UK identity/content or make unapproved logo/theme redesigns.
+- All internal links must use Next.js `Link`. Button-styled internal navigation
+  must use the shared shadcn `Button` with `asChild` and `Link`; all other action
+  controls must also use the shared shadcn `Button`.
+- Use human-readable names for folders, files, routes, breadcrumbs and page
+  naming. Prefer a display name or a stable unique property, optionally combined
+  with a meaningful sub-level; do not use UUIDs as names. If an existing API
+  contract requires an opaque UUID identifier, keep it only as the data value
+  needed by that contract, explain why it is unavoidable, and request approval
+  before introducing any new UUID-based naming convention.
+- Buttons that start asynchronous work must immediately show a loading state and
+  remain disabled until completion to prevent repeated submissions. Purely local
+  controls such as carousel navigation, tabs and quantity increments are exempt.
+- Every new page route must include a colocated `loading.tsx` skeleton. Protected
+  or remotely loaded media must show a skeleton until it loads or fails.
 - Retain tablet/desktop-only sensitive account mutations, compact/full mobile
   security tables, viewport-bound dialogs, scoped forms and confirmation flows.
 - Use pnpm, Prettier, ESLint and TypeScript checks. Declare dependencies in

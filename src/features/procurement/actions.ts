@@ -216,9 +216,15 @@ export async function uploadItemImages(formData: FormData): Promise<Result> {
     files.length < 1 ||
     files.length > 5
   )
-    return { success: false, message: "Choose between one and five media files." };
+    return {
+      success: false,
+      message: "Choose between one and five media files.",
+    };
   if (files.some((file) => file.size > 5 * 1024 * 1024))
-    return { success: false, message: "Each media file must be 5 MB or smaller." };
+    return {
+      success: false,
+      message: "Each media file must be 5 MB or smaller.",
+    };
   const user = await getCurrentUser();
   if (!user || !hasPermission(user, "procurement.requesteditemimage.create"))
     return { success: false, message: "You cannot upload item images." };
@@ -398,6 +404,39 @@ export async function editSupplierQuote(
       success: true,
       message: "Supplier quotation updated and recorded in item activity.",
     };
+  } catch (error) {
+    return errorResult(error);
+  }
+}
+
+export async function removeSupplierQuoteItemImage(
+  quoteId: string,
+  imageId: string,
+): Promise<Result> {
+  const parsed = z
+    .object({ quoteId: z.string().uuid(), imageId: z.string().uuid() })
+    .safeParse({ quoteId, imageId });
+  if (!parsed.success)
+    return { success: false, message: "The supplier item image is invalid." };
+  const user = await getCurrentUser();
+  if (
+    !user ||
+    !hasPermission(user, "procurement.supplierquoteitemimage.delete")
+  )
+    return {
+      success: false,
+      message: "You cannot remove supplier item images.",
+    };
+  try {
+    await serverFetch(
+      `/procurement/supplier-quote-item-images/${parsed.data.imageId}/`,
+      { method: "DELETE" },
+    );
+    revalidatePath(
+      `/dashboard/procurement/supplier-quotations/${parsed.data.quoteId}`,
+    );
+    revalidatePath("/dashboard/procurement/supplier-quotations");
+    return { success: true, message: "Supplier item image removed." };
   } catch (error) {
     return errorResult(error);
   }

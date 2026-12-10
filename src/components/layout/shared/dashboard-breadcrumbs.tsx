@@ -4,8 +4,16 @@ import { PendingLink } from "@/components/ui/pending-link";
 import { usePathname } from "next/navigation";
 import { ChevronRight, Home } from "lucide-react";
 
+const readableSegments: Record<string, string> = {
+  account: "Account",
+  notifications: "Notifications",
+  preferences: "Preferences",
+  profile: "Profile",
+  settings: "Settings",
+};
+
 function formatSegment(segment: string): string {
-  return segment
+  return (readableSegments[segment] ?? segment)
     .replace(/-/g, " ")
     .replace(/\b\w/g, (letter) => letter.toUpperCase());
 }

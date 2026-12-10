@@ -68,10 +68,16 @@ function errorResponse(status: number, data: unknown) {
   );
 }
 
-export async function GET() {
+export async function GET(request: Request) {
+  const incomingUrl = new URL(request.url);
+  const query = new URLSearchParams(incomingUrl.searchParams);
+
+  if (!query.has("page_size")) query.set("page_size", "20");
+  if (!query.has("ordering")) query.set("ordering", "-created_at");
+
   const [listRequest, countRequest] = await Promise.allSettled([
     serverFetch<PaginatedNotificationResponse>(
-      "/notifications/?page_size=20&ordering=-created_at",
+      `/notifications/?${query.toString()}`,
       {
         method: "GET",
         cache: "no-store",

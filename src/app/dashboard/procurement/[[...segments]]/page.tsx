@@ -13,6 +13,7 @@ import { InvoiceRequestsWorkspace } from "@/features/procurement/InvoiceRequests
 import {
   ClientQuotationDetail,
   ClientQuotationsWorkspace,
+  SupplierQuoteDetail,
   SupplierQuotesWorkspace,
 } from "@/features/procurement/QuotationWorkspace";
 import type {
@@ -319,12 +320,23 @@ export default async function ProcurementPage({ params, searchParams }: Props) {
       quotationItems(),
     ]);
     return (
-      <SupplierQuotesWorkspace
-        quotes={[quote]}
+      <SupplierQuoteDetail
+        quote={quote}
         suppliers={suppliers}
         items={openItems}
-        canCreate={false}
         canEdit={hasPermission(user, "procurement.supplierquote.edit")}
+        canDownloadImages={hasPermission(
+          user,
+          "procurement.supplierquoteitemimage.download",
+        )}
+        canPreviewImages={hasPermission(
+          user,
+          "procurement.supplierquoteitemimage.preview",
+        )}
+        canDeleteImages={hasPermission(
+          user,
+          "procurement.supplierquoteitemimage.delete",
+        )}
       />
     );
   }

@@ -24,6 +24,7 @@ export type InvoiceRequest = {
   invoice_version: number | null;
   created_by_name: string;
   created_at: string;
+  updated_at: string;
 };
 
 export type InvoiceRequestEligible = {
@@ -111,9 +112,19 @@ export type SupplierQuote = {
   received_via_custom: string;
   notes: string;
   attachment_filename: string;
+  attachment_mime_type: string;
+  attachment_size_bytes: number | null;
   has_attachment: boolean;
+  supplier_contacts: Array<{
+    id: string;
+    method_type: string;
+    label: string;
+    value: string;
+    is_primary: boolean;
+  }>;
   created_by_name: string;
   created_at: string;
+  updated_at: string;
   items: Array<{
     id: string;
     item: string;
@@ -125,7 +136,19 @@ export type SupplierQuote = {
     tax_rate: string;
     note: string;
     total: string;
+    images: SupplierQuoteItemImage[];
   }>;
+};
+
+export type SupplierQuoteItemImage = {
+  id: string;
+  filename: string;
+  mime_type: string;
+  size_bytes: number;
+  caption: string;
+  position: number;
+  created_by_name: string;
+  created_at: string;
 };
 
 export type ClientQuotation = {
