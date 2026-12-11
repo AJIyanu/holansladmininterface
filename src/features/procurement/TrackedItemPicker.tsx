@@ -12,6 +12,9 @@ import {
 
 import type { RequestedItem } from "./types";
 
+type PickerItem = Pick<RequestedItem, "id" | "name"> &
+  Partial<Pick<RequestedItem, "code" | "client_name" | "description">>;
+
 export function TrackedItemPicker({
   dialogContent,
   value,
@@ -20,16 +23,18 @@ export function TrackedItemPicker({
 }: {
   dialogContent: HTMLDivElement | null;
   value: string;
-  items: RequestedItem[];
+  items: PickerItem[];
   onSelect: (value: string) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const selected = items.find((item) => item.id === value);
+  const query = search.trim().toLowerCase();
   const filtered = items.filter((item) =>
-    `${item.name} ${item.code} ${item.description}`
+    [item.name, item.code, item.description]
+      .join(" ")
       .toLowerCase()
-      .includes(search.toLowerCase()),
+      .includes(query),
   );
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -41,7 +46,7 @@ export function TrackedItemPicker({
           aria-label="Select tracked item"
         >
           {selected
-            ? `${selected.name} · ${selected.code}`
+            ? [selected.name, selected.code].filter(Boolean).join(" · ")
             : "Search and select item"}
         </Button>
       </PopoverTrigger>
@@ -72,7 +77,9 @@ export function TrackedItemPicker({
                 setSearch("");
               }}
             >
-              {item.name} · {item.client_name} · {item.code}
+              {[item.name, item.client_name, item.code]
+                .filter(Boolean)
+                .join(" · ")}
             </Button>
           ))}
           {!filtered.length && (

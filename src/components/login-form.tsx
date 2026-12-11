@@ -20,10 +20,9 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, KeyRound, Mail, Smartphone } from "lucide-react";
 import Image from "next/image";
 import { Alert, AlertDescription } from "./ui/alert";
-import { Switch } from "./ui/switch";
 import { toast } from "sonner";
 import { getLoginRedirect } from "@/lib/login-redirect";
 
@@ -88,12 +87,9 @@ export function LoginForm() {
     emailHint: string;
     method: "email" | "totp" | "passkey";
     methods: string[];
-    rememberBrowser: boolean;
     expired: boolean;
     passkeyOptions?: PublicKeyCredentialRequestOptions;
   } | null>(null);
-  const [rememberBrowser, setRememberBrowser] = useState(false);
-  const [rememberBrowserAllowed, setRememberBrowserAllowed] = useState(true);
   const [otp, setOtp] = useState("");
   const [verifying, setVerifying] = useState(false);
   const [resending, setResending] = useState(false);
@@ -196,7 +192,7 @@ export function LoginForm() {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ ...data, remember_browser: rememberBrowser }),
+        body: JSON.stringify(data),
       });
 
       const result = await response.json();
@@ -207,11 +203,9 @@ export function LoginForm() {
           emailHint: result.email_hint ?? data.email,
           method: result.default_mfa_method ?? "email",
           methods: result.mfa_methods ?? ["email"],
-          rememberBrowser,
           expired: Boolean(result.remembered_browser_expired),
           passkeyOptions: result.passkey_options,
         });
-        setRememberBrowserAllowed(result.remember_browser_allowed !== false);
         if (result.default_mfa_method === "passkey" && result.passkey_options) {
           void verifyPasskey(result.passkey_options, result.challenge_id);
         }
@@ -335,13 +329,24 @@ export function LoginForm() {
                 : `Enter the six-digit code sent to ${challenge.emailHint}.`}
             </p>
             {challenge.methods.length > 1 && (
-              <div className="flex flex-wrap gap-2">
+              <div className="flex items-center justify-center gap-3">
                 {challenge.methods.map((method) => (
                   <Button
                     key={method}
                     type="button"
                     variant={
                       challenge.method === method ? "default" : "outline"
+                    }
+                    size="icon"
+                    className="size-16 flex-col gap-1 rounded-lg"
+                    aria-label={`Use ${method === "email" ? "email verification" : method === "totp" ? "authenticator app" : "passkey"}`}
+                    aria-pressed={challenge.method === method}
+                    title={
+                      method === "email"
+                        ? "Email verification"
+                        : method === "totp"
+                          ? "Authenticator app"
+                          : "Passkey"
                     }
                     disabled={signingInWithCode || resending}
                     onClick={async () => {
@@ -352,7 +357,6 @@ export function LoginForm() {
                         body: JSON.stringify({
                           challenge_id: challenge.id,
                           method,
-                          remember_browser: challenge.rememberBrowser,
                         }),
                       });
                       const result = await response.json();
@@ -377,11 +381,20 @@ export function LoginForm() {
                         );
                     }}
                   >
-                    {method === "email"
-                      ? "Email"
-                      : method === "totp"
-                        ? "Authenticator app"
-                        : "Passkey"}
+                    {method === "email" ? (
+                      <Mail className="size-5" />
+                    ) : method === "totp" ? (
+                      <Smartphone className="size-5" />
+                    ) : (
+                      <KeyRound className="size-5" />
+                    )}
+                    <span className="text-[10px] leading-none">
+                      {method === "email"
+                        ? "Email"
+                        : method === "totp"
+                          ? "App"
+                          : "Passkey"}
+                    </span>
                   </Button>
                 ))}
               </div>
@@ -534,16 +547,6 @@ export function LoginForm() {
                   </FormItem>
                 )}
               />
-
-              <label className="flex items-center justify-between gap-3 text-sm text-muted-foreground">
-                <span>Remember this browser for 48 hours</span>
-                <Switch
-                  checked={rememberBrowser}
-                  onCheckedChange={setRememberBrowser}
-                  disabled={loggingIn || !rememberBrowserAllowed}
-                  aria-label="Remember this browser for 48 hours"
-                />
-              </label>
 
               <Button
                 type="submit"

@@ -7,9 +7,10 @@ import {
   KeyRound,
   Loader2,
   Info,
-  Monitor,
   Bell,
   UserRound,
+  Laptop,
+  Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -29,6 +30,24 @@ interface MFASettings {
   passkey_enabled: boolean;
   methods: string[];
   disable_expires_at: string | null;
+}
+
+interface PasskeyCredential {
+  id: string;
+  name: string;
+  created_at: string;
+  last_used_at: string | null;
+  revoked_at: string | null;
+}
+
+interface LoginSession {
+  id: string;
+  user_agent: string;
+  created_at: string;
+  last_seen_at: string;
+  expires_at: string;
+  active: boolean;
+  current: boolean;
 }
 
 function decode(value: string): ArrayBuffer {
@@ -64,15 +83,48 @@ export default function SettingsPageClient() {
     qr_code_data_uri: string;
   } | null>(null);
   const [code, setCode] = useState("");
+  const [passkeys, setPasskeys] = useState<PasskeyCredential[]>([]);
+  const [sessions, setSessions] = useState<LoginSession[]>([]);
+  const [revoking, setRevoking] = useState<string | null>(null);
+  const [resettingPassword, setResettingPassword] = useState(false);
+  const [accountEmail, setAccountEmail] = useState("");
 
   useEffect(() => {
-    void fetch("/api/account/security/mfa", { cache: "no-store" })
-      .then(async (response) => {
-        const data = await response.json();
-        if (!response.ok)
-          throw new Error(data.detail ?? "Settings could not be loaded.");
-        setSettings(data);
-      })
+    void Promise.all([
+      fetch("/api/account/security/mfa", { cache: "no-store" }),
+      fetch("/api/account/security/mfa/passkeys", { cache: "no-store" }),
+      fetch("/api/account/sessions", { cache: "no-store" }),
+      fetch("/api/auth/me", { cache: "no-store" }),
+    ])
+      .then(
+        async ([
+          settingsResponse,
+          passkeysResponse,
+          sessionsResponse,
+          meResponse,
+        ]) => {
+          const settingsData = await settingsResponse.json();
+          if (!settingsResponse.ok)
+            throw new Error(
+              settingsData.detail ?? "Settings could not be loaded.",
+            );
+          setSettings(settingsData);
+          if (passkeysResponse.ok) {
+            const data = await passkeysResponse.json();
+            setPasskeys(Array.isArray(data) ? data : (data.results ?? []));
+          }
+          if (sessionsResponse.ok) {
+            const data = await sessionsResponse.json();
+            setSessions(
+              (Array.isArray(data) ? data : (data.results ?? [])).slice(0, 3),
+            );
+          }
+          if (meResponse.ok) {
+            const data = await meResponse.json();
+            setAccountEmail(data.user?.email ?? "");
+          }
+        },
+      )
       .catch((cause) =>
         setError(
           cause instanceof Error
@@ -237,6 +289,7 @@ export default function SettingsPageClient() {
       if (!verify.ok)
         throw new Error(data.detail ?? "Passkey registration failed.");
       setSettings(data);
+      await loadPasskeys();
       setMessage("Passkey added.");
     } catch (cause) {
       setError(
@@ -244,6 +297,75 @@ export default function SettingsPageClient() {
       );
     } finally {
       setSaving(false);
+    }
+  };
+
+  const loadPasskeys = async () => {
+    const response = await fetch("/api/account/security/mfa/passkeys", {
+      cache: "no-store",
+    });
+    if (!response.ok) return;
+    const data = await response.json();
+    setPasskeys(Array.isArray(data) ? data : (data.results ?? []));
+  };
+
+  const revokeResource = async (kind: "passkeys" | "sessions", id: string) => {
+    setRevoking(id);
+    setError("");
+    try {
+      const response = await fetch(`/api/account/${kind}/${id}`, {
+        method: "DELETE",
+      });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.detail ?? "The item could not be revoked.");
+      }
+      if (kind === "passkeys")
+        setPasskeys((current) => current.filter((item) => item.id !== id));
+      else setSessions((current) => current.filter((item) => item.id !== id));
+      setMessage(kind === "passkeys" ? "Passkey revoked." : "Session revoked.");
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "The item could not be revoked.",
+      );
+    } finally {
+      setRevoking(null);
+    }
+  };
+
+  const requestPasswordReset = async () => {
+    if (!accountEmail) {
+      setError(
+        "Your account email is not available. Open the recovery page to continue.",
+      );
+      return;
+    }
+    setResettingPassword(true);
+    setError("");
+    try {
+      const response = await fetch("/api/auth/password-reset/request", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: accountEmail }),
+      });
+      const data = await response.json();
+      if (!response.ok)
+        throw new Error(
+          data.detail ?? "The reset link could not be requested.",
+        );
+      setMessage(
+        "If your account is eligible, a password reset link has been sent to your email.",
+      );
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "The reset link could not be requested.",
+      );
+    } finally {
+      setResettingPassword(false);
     }
   };
 
@@ -291,10 +413,6 @@ export default function SettingsPageClient() {
       <section className="rounded-lg border bg-card p-5 space-y-5">
         <div>
           <h2 className="font-semibold">Multi-factor authentication</h2>
-          <p className="text-sm text-muted-foreground">
-            Security actions such as password reset and account recovery remain
-            protected even when email MFA is temporarily disabled.
-          </p>
         </div>
         <div className="flex items-center justify-between gap-4">
           <div>
@@ -308,6 +426,60 @@ export default function SettingsPageClient() {
             disabled={saving}
             onCheckedChange={(value) => void update("email_enabled", value)}
           />
+        </div>
+        <div className="space-y-3 rounded-md border p-4">
+          <div>
+            <p className="font-medium">Passkeys already added</p>
+            <p className="text-sm text-muted-foreground">
+              Revoke a passkey if you no longer control that browser or security
+              key.
+            </p>
+          </div>
+          {passkeys.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              No passkeys added yet.
+            </p>
+          ) : (
+            <div className="space-y-2">
+              {passkeys.map((passkey) => (
+                <div
+                  key={passkey.id}
+                  className="flex items-center justify-between gap-3 rounded-md bg-muted/50 p-3"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <KeyRound className="size-4 shrink-0 text-primary" />
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium">
+                        {passkey.name}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        Added{" "}
+                        {new Date(passkey.created_at).toLocaleDateString()}
+                        {passkey.last_used_at
+                          ? ` · Used ${new Date(passkey.last_used_at).toLocaleDateString()}`
+                          : ""}
+                      </p>
+                    </div>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={revoking === String(passkey.id)}
+                    onClick={() =>
+                      void revokeResource("passkeys", String(passkey.id))
+                    }
+                  >
+                    {revoking === String(passkey.id) ? (
+                      <Loader2 className="mr-2 size-4 animate-spin" />
+                    ) : (
+                      <Trash2 className="mr-2 size-4" />
+                    )}
+                    Revoke
+                  </Button>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
         <div className="flex items-center justify-between gap-4">
           <div>
@@ -413,18 +585,95 @@ export default function SettingsPageClient() {
           </p>
         )}
       </section>
+      <section className="space-y-4 rounded-lg border bg-card p-5">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h2 className="font-semibold">Login activity</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              The three most recent browser sessions on your account.
+            </p>
+          </div>
+          <Laptop className="size-5 text-primary" />
+        </div>
+        {sessions.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            No recent sessions found.
+          </p>
+        ) : (
+          <div className="space-y-2">
+            {sessions.map((session) => (
+              <div
+                key={session.id}
+                className="flex items-center justify-between gap-3 rounded-md border p-3"
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium">
+                    {session.user_agent || "Browser session"}
+                    {session.current ? " · Current" : ""}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Logged in {new Date(session.created_at).toLocaleString()} ·
+                    Last active{" "}
+                    {new Date(session.last_seen_at).toLocaleString()}
+                  </p>
+                </div>
+                {!session.current && session.active && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={revoking === session.id}
+                    onClick={() => void revokeResource("sessions", session.id)}
+                  >
+                    {revoking === session.id ? (
+                      <Loader2 className="mr-2 size-4 animate-spin" />
+                    ) : null}
+                    Revoke
+                  </Button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+        <Link
+          href="/dashboard/account/security/sessions"
+          className="inline-block text-sm font-medium text-primary hover:underline"
+        >
+          Manage all sessions and devices
+        </Link>
+      </section>
+      <section className="space-y-4 rounded-lg border bg-card p-5">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h2 className="font-semibold">Password and recovery</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Generate a secure password reset link without entering your
+              current password.
+            </p>
+          </div>
+          <KeyRound className="size-5 text-primary" />
+        </div>
+        <Button
+          onClick={() => void requestPasswordReset()}
+          disabled={resettingPassword}
+        >
+          {resettingPassword ? (
+            <Loader2 className="mr-2 size-4 animate-spin" />
+          ) : null}
+          Email me a reset link
+        </Button>
+        <Link
+          href="/forgot-password"
+          className="ml-3 text-sm font-medium text-primary hover:underline"
+        >
+          Open recovery page
+        </Link>
+      </section>
       <section className="grid gap-4 md:grid-cols-2">
         <SettingsLinkCard
           icon={<UserRound className="size-5" />}
           title="Profile"
           description="Update the personal information you are allowed to change."
           href="/dashboard/account/profile"
-        />
-        <SettingsLinkCard
-          icon={<Monitor className="size-5" />}
-          title="Sessions and devices"
-          description="Review active sessions and sign out other devices."
-          href="/dashboard/account/security/sessions"
         />
         <SettingsLinkCard
           icon={<Bell className="size-5" />}
@@ -437,18 +686,6 @@ export default function SettingsPageClient() {
           title="Notification inbox"
           description="Review and manage notifications sent to your account."
           href="/dashboard/notifications"
-        />
-        <SettingsLinkCard
-          icon={<KeyRound className="size-5" />}
-          title="Password and recovery"
-          description="Request a password reset and review account recovery guidance."
-          href="/forgot-password"
-        />
-        <SettingsLinkCard
-          icon={<ShieldCheck className="size-5" />}
-          title="Login activity"
-          description="Review available authentication activity and security signals."
-          href="/dashboard/admin/security/login-activity"
         />
       </section>
     </div>

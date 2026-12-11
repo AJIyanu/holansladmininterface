@@ -21,7 +21,7 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const { email, password, remember_browser } = await request.json();
+    const { email, password } = await request.json();
 
     // Call Django login endpoint
     // console.log("Attempting login with email:", email);
@@ -38,7 +38,7 @@ export async function POST(request: NextRequest) {
             }
           : {}),
       },
-      body: JSON.stringify({ username: email, password, remember_browser }),
+      body: JSON.stringify({ username: email, password }),
     });
 
     // console.log("Django login response status:", res.status);

@@ -566,6 +566,9 @@ function SupplierQuoteForm({
   quotation?: SupplierQuote;
 }) {
   const formRef = useRef<HTMLFormElement>(null);
+  const [dialogContent, setDialogContent] = useState<HTMLDivElement | null>(
+    null,
+  );
   const [open, setOpen] = useState(false);
   const [review, setReview] = useState(false);
   const [pending, start] = useTransition();
@@ -592,6 +595,12 @@ function SupplierQuoteForm({
     ],
   );
   const chosen = (id: string) => items.find((item) => item.id === id);
+  const pickerItems = [
+    ...(quotation?.items
+      .filter((line) => !chosen(line.item))
+      .map((line) => ({ id: line.item, name: line.item_name })) ?? []),
+    ...items,
+  ];
   function submit(form: HTMLFormElement) {
     const data = new FormData(form);
     if (!data.get("expires_on")) data.delete("expires_on");
@@ -626,7 +635,10 @@ function SupplierQuoteForm({
           {quotation ? "Edit" : "Add price/quote"}
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto backdrop-blur-md">
+      <DialogContent
+        ref={setDialogContent}
+        className="max-h-[90vh] max-w-4xl overflow-y-auto backdrop-blur-md"
+      >
         <form
           ref={formRef}
           onSubmit={(event) => {
@@ -745,9 +757,11 @@ function SupplierQuoteForm({
                   </div>
                   <div className="grid gap-4 md:grid-cols-2">
                     <Field label="Tracked item">
-                      <Select
+                      <TrackedItemPicker
+                        dialogContent={dialogContent}
                         value={line.item}
-                        onValueChange={(value) =>
+                        items={pickerItems}
+                        onSelect={(value) =>
                           setLines(
                             lines.map((row, i) =>
                               i === index
@@ -760,28 +774,7 @@ function SupplierQuoteForm({
                             ),
                           )
                         }
-                      >
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select item" />
-                        </SelectTrigger>
-                        <SelectContent className="backdrop-blur-md">
-                          {quotation?.items
-                            .filter(
-                              (line) =>
-                                !items.some((item) => item.id === line.item),
-                            )
-                            .map((line) => (
-                              <SelectItem key={line.item} value={line.item}>
-                                {line.item_name}
-                              </SelectItem>
-                            ))}
-                          {items.map((item) => (
-                            <SelectItem key={item.id} value={item.id}>
-                              {item.name} · {item.client_name} · {item.code}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      />
                     </Field>
                     <Field label="Quantity">
                       <Input
