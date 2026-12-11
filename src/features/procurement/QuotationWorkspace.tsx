@@ -607,6 +607,16 @@ function SupplierQuoteForm({
     const attachment = data.get("attachment");
     if (attachment instanceof File && !attachment.size)
       data.delete("attachment");
+    for (const key of Array.from(data.keys())) {
+      if (
+        key.startsWith("item_images.") &&
+        !data
+          .getAll(key)
+          .some((value) => value instanceof File && value.size > 0)
+      ) {
+        data.delete(key);
+      }
+    }
     data.set("supplier", supplier);
     data.set("received_via", channel);
     data.set("items", JSON.stringify(lines));
@@ -824,7 +834,7 @@ function SupplierQuoteForm({
                         }
                       />
                     </Field>
-                    <Field label="Item images from supplier">
+                    <Field label="Item images from supplier (optional)">
                       <Input
                         name={`item_images.${line.item}`}
                         type="file"
