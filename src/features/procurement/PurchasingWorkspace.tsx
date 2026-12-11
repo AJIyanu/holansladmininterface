@@ -543,7 +543,7 @@ function RecordCard({
     return (
       <Card className="p-0">
         <Link
-          className="block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex flex-1 flex-col gap-3 rounded-xl py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           href={`/dashboard/procurement/purchasing/purchase-orders/${row.id}`}
         >
           <CardHeader>
@@ -620,7 +620,7 @@ function RecordCard({
     return (
       <Card className="p-0">
         <Link
-          className="block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex flex-1 flex-col gap-3 rounded-xl py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           href={`/dashboard/procurement/purchasing/waybills/${row.reference}`}
         >
           <CardHeader>
