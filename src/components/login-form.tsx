@@ -23,6 +23,7 @@ import {
 import { Eye, EyeOff } from "lucide-react";
 import Image from "next/image";
 import { Alert, AlertDescription } from "./ui/alert";
+import { Switch } from "./ui/switch";
 import { toast } from "sonner";
 import { getLoginRedirect } from "@/lib/login-redirect";
 
@@ -57,13 +58,42 @@ function authErrorMessage(reason: string | null) {
   return null;
 }
 
+function base64ToBytes(value: string): ArrayBuffer {
+  const normalized = value
+    .replace(/-/g, "+")
+    .replace(/_/g, "/")
+    .padEnd(Math.ceil(value.length / 4) * 4, "=");
+  const binary = window.atob(normalized);
+  return Uint8Array.from(binary, (character) => character.charCodeAt(0)).buffer;
+}
+
+function bytesToBase64(value: ArrayBuffer): string {
+  const bytes = new Uint8Array(value);
+  let binary = "";
+  bytes.forEach((byte) => {
+    binary += String.fromCharCode(byte);
+  });
+  return window
+    .btoa(binary)
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+}
+
 export function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [challenge, setChallenge] = useState<{
     id: string;
     emailHint: string;
+    method: "email" | "totp" | "passkey";
+    methods: string[];
+    rememberBrowser: boolean;
+    expired: boolean;
+    passkeyOptions?: PublicKeyCredentialRequestOptions;
   } | null>(null);
+  const [rememberBrowser, setRememberBrowser] = useState(false);
+  const [rememberBrowserAllowed, setRememberBrowserAllowed] = useState(true);
   const [otp, setOtp] = useState("");
   const [verifying, setVerifying] = useState(false);
   const [resending, setResending] = useState(false);
@@ -96,6 +126,64 @@ export function LoginForm() {
   const loggingIn = form.formState.isSubmitting || redirecting;
   const signingInWithCode = verifying || redirecting;
 
+  const verifyPasskey = async (
+    options: PublicKeyCredentialRequestOptions,
+    challengeId: string,
+  ) => {
+    if (!window.PublicKeyCredential) {
+      setError("Passkeys are not supported by this browser.");
+      return;
+    }
+    setVerifying(true);
+    try {
+      const credential = (await navigator.credentials.get({
+        publicKey: {
+          ...options,
+          challenge:
+            typeof options.challenge === "string"
+              ? base64ToBytes(options.challenge)
+              : options.challenge,
+          allowCredentials: options.allowCredentials?.map((item) => ({
+            ...item,
+            id: typeof item.id === "string" ? base64ToBytes(item.id) : item.id,
+          })),
+        },
+      })) as PublicKeyCredential | null;
+      if (!credential) return;
+      const response = credential.response as AuthenticatorAssertionResponse;
+      const result = await fetch("/api/auth/mfa/passkey/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          challenge_id: challengeId,
+          credential: {
+            id: credential.id,
+            rawId: bytesToBase64(credential.rawId),
+            type: credential.type,
+            response: {
+              clientDataJSON: bytesToBase64(response.clientDataJSON),
+              authenticatorData: bytesToBase64(response.authenticatorData),
+              signature: bytesToBase64(response.signature),
+              userHandle: response.userHandle
+                ? bytesToBase64(response.userHandle)
+                : null,
+            },
+          },
+        }),
+      });
+      const data = await result.json();
+      if (!result.ok || !data.success) {
+        setError(data?.error ?? "The passkey could not be verified.");
+        return;
+      }
+      finishSignIn();
+    } catch {
+      setError("The passkey could not be verified.");
+    } finally {
+      setVerifying(false);
+    }
+  };
+
   const handleSubmit = async (data: LoginFormData) => {
     if (redirecting) return;
 
@@ -108,7 +196,7 @@ export function LoginForm() {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(data),
+        body: JSON.stringify({ ...data, remember_browser: rememberBrowser }),
       });
 
       const result = await response.json();
@@ -117,7 +205,16 @@ export function LoginForm() {
         setChallenge({
           id: result.challenge_id,
           emailHint: result.email_hint ?? data.email,
+          method: result.default_mfa_method ?? "email",
+          methods: result.mfa_methods ?? ["email"],
+          rememberBrowser,
+          expired: Boolean(result.remembered_browser_expired),
+          passkeyOptions: result.passkey_options,
         });
+        setRememberBrowserAllowed(result.remember_browser_allowed !== false);
+        if (result.default_mfa_method === "passkey" && result.passkey_options) {
+          void verifyPasskey(result.passkey_options, result.challenge_id);
+        }
         setOtp("");
         return;
       }
@@ -158,7 +255,11 @@ export function LoginForm() {
     if (signingInWithCode || resending) return;
 
     if (!challenge || !/^\d{6}$/.test(otp)) {
-      setError("Enter the six-digit code sent to your email.");
+      setError(
+        challenge?.method === "totp"
+          ? "Enter the six-digit code from your authenticator app."
+          : "Enter the six-digit code sent to your email.",
+      );
       return;
     }
     setVerifying(true);
@@ -223,8 +324,68 @@ export function LoginForm() {
             className="space-y-4"
           >
             <p className="text-center text-sm text-muted-foreground">
-              Enter the six-digit code sent to {challenge.emailHint}.
+              {challenge.expired && (
+                <span className="mb-2 block text-amber-700">
+                  Your 48-hour remembered-browser window ended. Complete MFA to
+                  open another 48-hour window.
+                </span>
+              )}
+              {challenge.method === "totp"
+                ? "Enter the six-digit code from your authenticator app."
+                : `Enter the six-digit code sent to ${challenge.emailHint}.`}
             </p>
+            {challenge.methods.length > 1 && (
+              <div className="flex flex-wrap gap-2">
+                {challenge.methods.map((method) => (
+                  <Button
+                    key={method}
+                    type="button"
+                    variant={
+                      challenge.method === method ? "default" : "outline"
+                    }
+                    disabled={signingInWithCode || resending}
+                    onClick={async () => {
+                      if (method === challenge.method) return;
+                      const response = await fetch("/api/auth/mfa/select", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                          challenge_id: challenge.id,
+                          method,
+                          remember_browser: challenge.rememberBrowser,
+                        }),
+                      });
+                      const result = await response.json();
+                      if (response.ok) {
+                        setChallenge({
+                          ...challenge,
+                          id: result.challenge_id,
+                          method: method as "email" | "totp" | "passkey",
+                          passkeyOptions: result.passkey_options,
+                        });
+                        setOtp("");
+                        if (method === "passkey" && result.passkey_options) {
+                          void verifyPasskey(
+                            result.passkey_options,
+                            result.challenge_id,
+                          );
+                        }
+                      } else
+                        setError(
+                          result?.detail ??
+                            "That sign-in method is unavailable.",
+                        );
+                    }}
+                  >
+                    {method === "email"
+                      ? "Email"
+                      : method === "totp"
+                        ? "Authenticator app"
+                        : "Passkey"}
+                  </Button>
+                ))}
+              </div>
+            )}
             <div className="space-y-2">
               <label htmlFor="login-otp" className="text-sm font-medium">
                 Sign-in code
@@ -373,6 +534,16 @@ export function LoginForm() {
                   </FormItem>
                 )}
               />
+
+              <label className="flex items-center justify-between gap-3 text-sm text-muted-foreground">
+                <span>Remember this browser for 48 hours</span>
+                <Switch
+                  checked={rememberBrowser}
+                  onCheckedChange={setRememberBrowser}
+                  disabled={loggingIn || !rememberBrowserAllowed}
+                  aria-label="Remember this browser for 48 hours"
+                />
+              </label>
 
               <Button
                 type="submit"

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
-import { setAuthCookies } from "@/lib/auth-tokens";
+import { setAuthCookies, setRememberedBrowserCookie } from "@/lib/auth-tokens";
 import { signedClientContext } from "@/lib/auth-client-context";
 
 export async function POST(request: NextRequest) {
@@ -41,6 +41,9 @@ export async function POST(request: NextRequest) {
 
     const response = NextResponse.json({ success: true });
     setAuthCookies(response, data);
+    if (data.remembered_browser_token) {
+      setRememberedBrowserCookie(response, data.remembered_browser_token);
+    }
     return response;
   } catch {
     return NextResponse.json(

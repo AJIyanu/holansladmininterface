@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { setAuthCookies } from "@/lib/auth-tokens";
+import { setAuthCookies, setRememberedBrowserCookie } from "@/lib/auth-tokens";
 import { signedClientContext } from "@/lib/auth-client-context";
 
 const API_BASE_URL = process.env.DJANGO_API_URL || "http://localhost:8000/api";
@@ -21,7 +21,7 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const { email, password } = await request.json();
+    const { email, password, remember_browser } = await request.json();
 
     // Call Django login endpoint
     // console.log("Attempting login with email:", email);
@@ -31,8 +31,14 @@ export async function POST(request: NextRequest) {
         "Content-Type": "application/json",
         "User-Agent": request.headers.get("user-agent") ?? "",
         ...signedClientContext(request.headers),
+        ...(request.cookies.get("remembered_browser")?.value
+          ? {
+              "X-Holansl-Remembered-Browser":
+                request.cookies.get("remembered_browser")!.value,
+            }
+          : {}),
       },
-      body: JSON.stringify({ username: email, password }),
+      body: JSON.stringify({ username: email, password, remember_browser }),
     });
 
     // console.log("Django login response status:", res.status);
@@ -64,6 +70,9 @@ export async function POST(request: NextRequest) {
     );
 
     setAuthCookies(response, data);
+    if (data.remembered_browser_token) {
+      setRememberedBrowserCookie(response, data.remembered_browser_token);
+    }
 
     return response;
   } catch (err: unknown) {

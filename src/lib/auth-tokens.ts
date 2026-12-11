@@ -65,6 +65,7 @@ export interface RefreshResponse {
 
 const ACCESS_TOKEN_MAX_AGE = 60 * 15;
 const REFRESH_TOKEN_MAX_AGE = 60 * 60 * 24 * 7;
+const REMEMBERED_BROWSER_MAX_AGE = 60 * 60 * 48;
 
 export async function refreshAccessToken(
   refreshToken: string,
@@ -151,6 +152,19 @@ export function setAuthCookies(
   }
 }
 
+export function setRememberedBrowserCookie(
+  response: NextResponse,
+  token: string,
+): void {
+  response.cookies.set("remembered_browser", token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: REMEMBERED_BROWSER_MAX_AGE,
+  });
+}
+
 export function clearAuthCookies(response: NextResponse): void {
   response.cookies.set("access_token", "", {
     httpOnly: true,
@@ -162,6 +176,14 @@ export function clearAuthCookies(response: NextResponse): void {
   });
 
   response.cookies.set("refresh_token", "", {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: 0,
+    expires: new Date(0),
+  });
+  response.cookies.set("remembered_browser", "", {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
