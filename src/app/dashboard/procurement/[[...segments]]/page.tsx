@@ -8,7 +8,11 @@ import { RequestCards } from "@/features/procurement/RequestCards";
 import { RequestForm } from "@/features/procurement/RequestForm";
 import { TrackerCards } from "@/features/procurement/TrackerCards";
 import { TrackerDetail } from "@/features/procurement/TrackerDetail";
-import { PurchasingWorkspace } from "@/features/procurement/PurchasingWorkspace";
+import {
+  PurchaseOrderDetail,
+  PurchasingWorkspace,
+  WaybillDetail,
+} from "@/features/procurement/PurchasingWorkspace";
 import { InvoiceRequestsWorkspace } from "@/features/procurement/InvoiceRequestsWorkspace";
 import {
   ClientQuotationDetail,
@@ -89,6 +93,45 @@ export default async function ProcurementPage({ params, searchParams }: Props) {
       <InvoiceRequestsWorkspace
         requests={requests.results}
         eligible={eligible}
+      />
+    );
+  }
+  if (
+    !isRequestTracks &&
+    segments[0] === "purchasing" &&
+    segments.length === 3 &&
+    ["purchase-orders", "waybills"].includes(segments[1])
+  ) {
+    const resource = segments[1];
+    if (resource === "purchase-orders") {
+      if (!hasPermission(user, "procurement.purchaseorder.view"))
+        redirect("/dashboard/unauthorized");
+      const order = await safeFetch<PurchaseOrder>(
+        `/procurement/purchase-orders/${segments[2]}/`,
+      );
+      return (
+        <PurchaseOrderDetail
+          order={order}
+          canChangeStatus={hasPermission(
+            user,
+            "procurement.purchaseorderstatus.edit",
+          )}
+          canPreviewDocument={hasPermission(
+            user,
+            "procurement.purchaseorder.download",
+          )}
+        />
+      );
+    }
+    if (!hasPermission(user, "procurement.waybill.view"))
+      redirect("/dashboard/unauthorized");
+    const waybill = await safeFetch<Waybill>(
+      `/procurement/waybills/${segments[2]}/`,
+    );
+    return (
+      <WaybillDetail
+        waybill={waybill}
+        canCommunicate={hasPermission(user, "procurement.waybill.communicate")}
       />
     );
   }

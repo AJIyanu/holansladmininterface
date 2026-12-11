@@ -251,6 +251,8 @@ export type PurchaseOrder = {
   currency: string;
   notes: string;
   attachment_filename: string;
+  attachment_mime_type: string;
+  attachment_size_bytes: number | null;
   has_attachment: boolean;
   created_by_name: string;
   created_at: string;

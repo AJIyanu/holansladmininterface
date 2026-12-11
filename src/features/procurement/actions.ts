@@ -740,6 +740,38 @@ export async function changePurchaseOrderStatus(
   }
 }
 
+export async function emailWaybill(input: unknown): Promise<Result> {
+  const parsed = z
+    .object({
+      id: z.string().regex(/^HOL-WYB-\d{6}-\d+$/),
+      destination: z.string().email(),
+      subject: z.string().max(250),
+      message: z.string().max(10000),
+      request_key: z.string().uuid(),
+    })
+    .safeParse(input);
+  if (!parsed.success)
+    return { success: false, message: "Review the email details." };
+  const user = await getCurrentUser();
+  if (!user || !hasPermission(user, "procurement.waybill.communicate"))
+    return { success: false, message: "You cannot email waybills." };
+  const { id, ...body } = parsed.data;
+  try {
+    await serverFetch(`/procurement/waybills/${id}/email/`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    });
+    revalidatePath(`/dashboard/procurement/purchasing/waybills/${id}`);
+    revalidatePath("/dashboard/procurement/purchasing/waybills");
+    return {
+      success: true,
+      message: "Waybill accepted by the email provider.",
+    };
+  } catch (error) {
+    return errorResult(error);
+  }
+}
+
 export async function changePurchaseItemStatus(
   input: unknown,
 ): Promise<Result> {

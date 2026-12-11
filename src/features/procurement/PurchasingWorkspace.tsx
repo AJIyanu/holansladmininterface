@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 
-import { Download, Plus, Printer } from "lucide-react";
+import { Download, Expand, Mail, Plus, Printer } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -31,6 +31,7 @@ import {
   changePurchaseOrderStatus,
   createPurchaseOrder,
   createPurchasingRecord,
+  emailWaybill,
 } from "./actions";
 import { formatDate } from "./format";
 import { TrackedItemPicker } from "./TrackedItemPicker";
@@ -104,7 +105,6 @@ export function PurchasingWorkspace(props: Props) {
             key={record.id}
             mode={props.mode}
             record={record}
-            canChangePoStatus={props.canChangePoStatus}
             canChangePurchaseItemStatus={props.canChangePurchaseItemStatus}
           />
         ))}
@@ -118,51 +118,454 @@ export function PurchasingWorkspace(props: Props) {
   );
 }
 
+export function PurchaseOrderDetail({
+  order,
+  canChangeStatus,
+  canPreviewDocument,
+}: {
+  order: PurchaseOrder;
+  canChangeStatus: boolean;
+  canPreviewDocument: boolean;
+}) {
+  return (
+    <main className="space-y-6 p-4 md:p-6 lg:p-8">
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <Link
+            href="/dashboard/procurement/purchasing/purchase-orders"
+            className="text-sm font-medium text-primary hover:underline"
+          >
+            Back to purchase orders
+          </Link>
+          <h1 className="mt-2 font-heading text-3xl font-bold">
+            {order.reference}
+          </h1>
+          <p className="text-muted-foreground">
+            {order.client_name} · {order.status.replaceAll("_", " ")}
+          </p>
+        </div>
+        {canChangeStatus && <PoStatusDialog order={order} />}
+      </header>
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(18rem,35%)_1fr]">
+        <section className="space-y-5 rounded-2xl border bg-card p-5 shadow-sm">
+          <div>
+            <h2 className="font-heading text-xl font-semibold">
+              Purchase order information
+            </h2>
+            <dl className="mt-4 space-y-3 text-sm">
+              <Detail label="Client" value={order.client_name} />
+              <Detail label="Client reference" value={order.client_reference} />
+              <Detail
+                label="Status"
+                value={order.status.replaceAll("_", " ")}
+              />
+              <Detail label="Urgency" value={order.urgency} />
+              <Detail label="Currency" value={order.currency} />
+              <Detail
+                label="Received"
+                value={formatDate(order.received_at, true)}
+              />
+              <Detail label="Recorded by" value={order.created_by_name} />
+            </dl>
+          </div>
+          {order.notes && (
+            <div className="border-t pt-4 text-sm">
+              <h3 className="font-medium">Notes</h3>
+              <p className="mt-1 whitespace-pre-wrap text-muted-foreground">
+                {order.notes}
+              </p>
+            </div>
+          )}
+          <div className="border-t pt-4">
+            <h3 className="font-medium">Ordered items</h3>
+            <div className="mt-3 space-y-2 text-sm">
+              {order.items.map((line) => (
+                <div key={line.id} className="rounded-xl bg-muted/50 p-3">
+                  <div className="flex justify-between gap-3">
+                    <span className="font-medium">{line.item_name}</span>
+                    {line.unit_price && (
+                      <strong>
+                        {Number(line.unit_price).toLocaleString("en-NG", {
+                          style: "currency",
+                          currency: order.currency,
+                        })}
+                      </strong>
+                    )}
+                  </div>
+                  <p className="text-muted-foreground">
+                    {Number(line.quantity).toLocaleString("en-NG")} {line.unit}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+        <PurchaseOrderDocumentCard
+          order={order}
+          canPreview={canPreviewDocument}
+        />
+      </div>
+    </main>
+  );
+}
+
+export function WaybillDetail({
+  waybill,
+  canCommunicate,
+}: {
+  waybill: Waybill;
+  canCommunicate: boolean;
+}) {
+  return (
+    <main className="space-y-6 p-4 md:p-6 lg:p-8">
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <Link
+            href="/dashboard/procurement/purchasing/waybills"
+            className="text-sm font-medium text-primary hover:underline"
+          >
+            Back to waybills
+          </Link>
+          <h1 className="mt-2 font-heading text-3xl font-bold">
+            {waybill.reference}
+          </h1>
+          <p className="text-muted-foreground">
+            {waybill.client_name} · {formatDate(waybill.waybill_date)}
+          </p>
+        </div>
+        {canCommunicate && <WaybillEmailDialog waybill={waybill} />}
+      </header>
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(18rem,35%)_1fr]">
+        <section className="space-y-5 rounded-2xl border bg-card p-5 shadow-sm">
+          <div>
+            <h2 className="font-heading text-xl font-semibold">
+              Waybill information
+            </h2>
+            <dl className="mt-4 space-y-3 text-sm">
+              <Detail label="Client" value={waybill.client_name} />
+              <Detail label="Delivered to" value={waybill.delivered_to} />
+              <Detail
+                label="Delivery address"
+                value={waybill.delivery_address}
+              />
+              <Detail
+                label="Delivery personnel"
+                value={waybill.delivery_personnel}
+              />
+              <Detail
+                label="Logistics"
+                value={waybill.logistics_method || "Not set"}
+              />
+              <Detail label="Driver" value={waybill.driver_name || "Not set"} />
+              <Detail
+                label="Vehicle"
+                value={waybill.vehicle_details || "Not set"}
+              />
+              <Detail
+                label="Signatory"
+                value={waybill.signatory_name || "Not set"}
+              />
+              <Detail label="Recorded by" value={waybill.created_by_name} />
+            </dl>
+          </div>
+          {waybill.notes && (
+            <div className="border-t pt-4 text-sm">
+              <h3 className="font-medium">Notes</h3>
+              <p className="mt-1 whitespace-pre-wrap text-muted-foreground">
+                {waybill.notes}
+              </p>
+            </div>
+          )}
+          <div className="border-t pt-4">
+            <h3 className="font-medium">Waybill items</h3>
+            <div className="mt-3 space-y-2 text-sm">
+              {waybill.items.map((line) => (
+                <div key={line.id} className="rounded-xl bg-muted/50 p-3">
+                  <p className="font-medium">{line.item_name}</p>
+                  <p className="text-muted-foreground">
+                    {Number(line.quantity).toLocaleString("en-NG")} {line.unit}
+                  </p>
+                  {line.description && (
+                    <p className="mt-1 text-muted-foreground">
+                      {line.description}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+        <WaybillDocumentCard
+          waybill={waybill}
+          canCommunicate={canCommunicate}
+        />
+      </div>
+    </main>
+  );
+}
+
+function Detail({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="grid grid-cols-[8rem_1fr] gap-3">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="break-words font-medium">{value}</dd>
+    </div>
+  );
+}
+
+function PurchaseOrderDocumentCard({
+  order,
+  canPreview,
+}: {
+  order: PurchaseOrder;
+  canPreview: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  if (!order.has_attachment)
+    return (
+      <section className="flex min-h-96 items-center justify-center rounded-2xl border bg-card p-8 text-center text-muted-foreground">
+        No Purchase Order document was uploaded.
+      </section>
+    );
+  if (!canPreview)
+    return (
+      <section className="rounded-2xl border bg-card p-8 text-center text-muted-foreground">
+        You do not have permission to preview this Purchase Order document.
+      </section>
+    );
+  const preview = `/api/procurement/purchase-orders/${order.id}/attachment-preview`;
+  const pdf = order.attachment_mime_type === "application/pdf";
+  const media = (large = false) => (
+    <div className={`relative w-full ${large ? "h-[78vh]" : "h-[70vh]"}`}>
+      {!loaded && (
+        <div className="absolute inset-0 animate-pulse rounded-md bg-primary/10" />
+      )}
+      {pdf ? (
+        <iframe
+          src={preview}
+          title={order.attachment_filename}
+          className="size-full rounded-xl border-0"
+          onLoad={() => setLoaded(true)}
+        />
+      ) : (
+        // The protected route returns the original private document bytes.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={preview}
+          alt={order.attachment_filename}
+          className="size-full object-contain"
+          onLoad={() => setLoaded(true)}
+        />
+      )}
+    </div>
+  );
+  return (
+    <section className="rounded-2xl border bg-card p-4 shadow-sm md:p-5">
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="font-heading text-xl font-semibold">PO document</h2>
+          <p className="truncate text-sm text-muted-foreground">
+            {order.attachment_filename}
+          </p>
+        </div>
+        <Button asChild size="icon" variant="outline">
+          <Link
+            href={`/api/procurement/purchase-orders/${order.id}/attachment`}
+            download
+            aria-label="Download Purchase Order document"
+          >
+            <Download />
+          </Link>
+        </Button>
+      </div>
+      <Button
+        type="button"
+        variant="ghost"
+        className="group relative block h-auto w-full cursor-zoom-in overflow-hidden rounded-xl bg-muted/30 p-0"
+        onClick={() => setOpen(true)}
+      >
+        {media()}
+        <span className="absolute bottom-4 right-4 rounded-full bg-background/90 p-3 shadow">
+          <Expand className="size-5" />
+        </span>
+      </Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="h-[94vh] max-w-[96vw] p-4 md:p-6">
+          <DialogHeader>
+            <DialogTitle>{order.attachment_filename}</DialogTitle>
+          </DialogHeader>
+          {media(true)}
+        </DialogContent>
+      </Dialog>
+    </section>
+  );
+}
+
+function WaybillDocumentCard({
+  waybill,
+  canCommunicate,
+}: {
+  waybill: Waybill;
+  canCommunicate: boolean;
+}) {
+  const [loaded, setLoaded] = useState(false);
+  if (!waybill.document_available)
+    return (
+      <section className="flex min-h-96 items-center justify-center rounded-2xl border bg-card p-8 text-center text-muted-foreground">
+        Waybill document is not available.
+      </section>
+    );
+  const print = `/api/procurement/waybills/${waybill.reference}/print`;
+  return (
+    <section className="rounded-2xl border bg-card p-4 shadow-sm md:p-5">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="font-heading text-xl font-semibold">
+            Waybill document
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Generated document preview
+          </p>
+        </div>
+        {canCommunicate && (
+          <div className="flex flex-wrap gap-2">
+            <Button asChild size="sm" variant="outline">
+              <Link
+                href={`/api/procurement/waybills/${waybill.reference}/download`}
+                download
+              >
+                <Download /> Download
+              </Link>
+            </Button>
+            <Button asChild size="sm" variant="outline">
+              <Link href={print} target="_blank" rel="noopener noreferrer">
+                <Printer /> Print
+              </Link>
+            </Button>
+          </div>
+        )}
+      </div>
+      <div className="relative h-[70vh] w-full">
+        {!loaded && (
+          <div className="absolute inset-0 animate-pulse rounded-md bg-primary/10" />
+        )}
+        <iframe
+          src={print}
+          title={`${waybill.reference} document`}
+          className="size-full rounded-xl border"
+          onLoad={() => setLoaded(true)}
+        />
+      </div>
+    </section>
+  );
+}
+
+function WaybillEmailDialog({ waybill }: { waybill: Waybill }) {
+  const [open, setOpen] = useState(false);
+  const [destination, setDestination] = useState("");
+  const [subject, setSubject] = useState(
+    `Waybill ${waybill.reference} — HolanSL`,
+  );
+  const [message, setMessage] = useState(
+    `Dear ${waybill.client_name},\n\nPlease find attached waybill ${waybill.reference}.\n\nKind regards,\nHolanSL`,
+  );
+  const [pending, start] = useTransition();
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button variant="outline">
+          <Mail /> Email
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>Email waybill</DialogTitle>
+          <DialogDescription>
+            {waybill.reference}.pdf will be attached.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-4">
+          <Field
+            label="Recipient email"
+            value={destination}
+            setValue={setDestination}
+            type="email"
+          />
+          <Field label="Subject" value={subject} setValue={setSubject} />
+          <div className="space-y-2">
+            <Label>Message</Label>
+            <Textarea
+              value={message}
+              onChange={(event) => setMessage(event.target.value)}
+            />
+          </div>
+        </div>
+        <DialogFooter>
+          <Button
+            disabled={pending || !destination || !subject || !message}
+            aria-busy={pending}
+            onClick={() =>
+              start(async () => {
+                const result = await emailWaybill({
+                  id: waybill.reference,
+                  destination,
+                  subject,
+                  message,
+                  request_key: crypto.randomUUID(),
+                });
+                if (result.success) {
+                  toast.success(result.message);
+                  setOpen(false);
+                } else toast.error(result.message);
+              })
+            }
+          >
+            {pending ? "Sending…" : "Send waybill"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 function RecordCard({
   mode,
   record,
-  canChangePoStatus,
   canChangePurchaseItemStatus,
 }: {
   mode: Mode;
   record: RecordRow;
-  canChangePoStatus: boolean;
   canChangePurchaseItemStatus: boolean;
 }) {
   if (mode === "purchase-orders") {
     const row = record as PurchaseOrder;
     return (
-      <Card>
-        <CardHeader>
-          <div className="flex items-start justify-between gap-3">
-            <CardTitle>{row.reference}</CardTitle>
-            <Badge text={row.status.replaceAll("_", " ")} />
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-2 text-sm">
-          <p className="font-medium">{row.client_name}</p>
-          <p>Client ref: {row.client_reference}</p>
-          <p>
-            {row.items.length} item{row.items.length === 1 ? "" : "s"} ·{" "}
-            {row.urgency}
-          </p>
-          <p className="text-muted-foreground">
-            Received {formatDate(row.received_at, true)} by{" "}
-            {row.created_by_name}
-          </p>
-          {canChangePoStatus && <PoStatusDialog order={row} />}
-          {row.has_attachment && (
-            <Button size="sm" variant="outline" asChild>
-              <Link
-                prefetch={false}
-                download
-                href={`/api/procurement/purchase-orders/${row.id}/attachment`}
-              >
-                <Download className="size-4" /> PO document
-              </Link>
-            </Button>
-          )}
-        </CardContent>
+      <Card className="p-0">
+        <Link
+          className="block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          href={`/dashboard/procurement/purchasing/purchase-orders/${row.id}`}
+        >
+          <CardHeader>
+            <div className="flex items-start justify-between gap-3">
+              <CardTitle>{row.reference}</CardTitle>
+              <Badge text={row.status.replaceAll("_", " ")} />
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-2 text-sm">
+            <p className="font-medium">{row.client_name}</p>
+            <p>Client ref: {row.client_reference}</p>
+            <p>
+              {row.items.length} item{row.items.length === 1 ? "" : "s"} ·{" "}
+              {row.urgency}
+            </p>
+            <p className="text-muted-foreground">
+              Received {formatDate(row.received_at, true)} by{" "}
+              {row.created_by_name}
+            </p>
+            <p className="font-medium text-primary">Open purchase order</p>
+          </CardContent>
+        </Link>
       </Card>
     );
   }
@@ -215,42 +618,26 @@ function RecordCard({
   if (mode === "waybills") {
     const row = record as Waybill;
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle>{row.reference}</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3 text-sm">
-          <p className="font-medium">{row.delivered_to}</p>
-          <p>
-            {row.items.length} item{row.items.length === 1 ? "" : "s"} ·{" "}
-            {formatDate(row.waybill_date)}
-          </p>
-          <p className="text-muted-foreground">
-            Delivery personnel: {row.delivery_personnel}
-          </p>
-          {row.document_available && (
-            <div className="flex flex-wrap gap-2">
-              <Button size="sm" variant="outline" asChild>
-                <Link
-                  prefetch={false}
-                  download
-                  href={`/api/procurement/waybills/${row.reference}/download`}
-                >
-                  <Download className="size-4" /> PDF
-                </Link>
-              </Button>
-              <Button size="sm" variant="outline" asChild>
-                <Link
-                  prefetch={false}
-                  target="_blank"
-                  href={`/api/procurement/waybills/${row.reference}/print`}
-                >
-                  <Printer className="size-4" /> Print
-                </Link>
-              </Button>
-            </div>
-          )}
-        </CardContent>
+      <Card className="p-0">
+        <Link
+          className="block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          href={`/dashboard/procurement/purchasing/waybills/${row.reference}`}
+        >
+          <CardHeader>
+            <CardTitle>{row.reference}</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3 text-sm">
+            <p className="font-medium">{row.delivered_to}</p>
+            <p>
+              {row.items.length} item{row.items.length === 1 ? "" : "s"} ·{" "}
+              {formatDate(row.waybill_date)}
+            </p>
+            <p className="text-muted-foreground">
+              Delivery personnel: {row.delivery_personnel}
+            </p>
+            <p className="font-medium text-primary">Open waybill</p>
+          </CardContent>
+        </Link>
       </Card>
     );
   }
